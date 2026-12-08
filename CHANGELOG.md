@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file. See
 [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.2.3](https://github.com/myparcelnl/actions/compare/v6.2.2...v6.2.3) (2026-12-08)
+
+
+### :bug: Bug Fixes
+
+* fix six problems found in the Release workflow ([#184](https://github.com/myparcelnl/actions/issues/184)) ([3d673b1](https://github.com/myparcelnl/actions/commit/3d673b1aba39a94f90f6074fdd672e5bf313ac59)), closes [#183](https://github.com/myparcelnl/actions/issues/183)
+
 ## [6.2.2](https://github.com/myparcelnl/actions/compare/v6.2.1...v6.2.2) (2026-12-08)
 
 
