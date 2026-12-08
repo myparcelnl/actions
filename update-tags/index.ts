@@ -19,7 +19,8 @@ const run = (command: string, args: string[]): Promise<string> => {
     });
 
     child.stderr.on('data', (chunk) => {
-      core.error(chunk.toString());
+      // Git writes its progress to stderr, also when the command succeeds.
+      core.info(chunk.toString());
       errors.push(chunk);
     });
 
