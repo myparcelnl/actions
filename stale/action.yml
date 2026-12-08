@@ -56,7 +56,7 @@ runs:
         # Messages
         stale-issue-message: 'This issue is stale because it has been open for ${{ inputs.days-before-stale }} days with no activity. Remove stale label or comment to make it active again.'
         stale-pr-message: 'This pull request is stale because it has been open for ${{ inputs.days-before-stale }} days with no activity. Remove stale label or comment to make it active again.'
-        close-issue-message: 'This issue was closed because it has been stalled for ${{ inputs.days-before-close }} days with no activity.'
+        close-issue-message: 'This issue was closed because it has been stalled for ${{ inputs.days-before-issue-close }} days with no activity.'
 
         # Marking as stale
         days-before-stale: ${{ inputs.days-before-stale }}
