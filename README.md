@@ -829,7 +829,7 @@ See [App inputs](#app-inputs)
 
 [Source](pr-dependabot-description/action.yml)
 
-Replace the description of a Dependabot pull request with the body of Dependabot's commit message, and move the original description into a folded comment. For use with the `pull_request_target` event.
+Replace the description of a Dependabot pull request with the body of Dependabot's commit message, and move the original description into a folded comment. For use with the `pull_request` event.
 
 A repository that squashes with the pull request description as the commit message (`squash_merge_commit_message=PR_BODY`) otherwise copies the upstream release notes into the commit. A line like `BREAKING CHANGE:` in those notes then gives a false breaking change in the changelog.
 
@@ -853,7 +853,7 @@ No code of the pull request runs, because the job has a write token: nothing ins
 
 ```yaml
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, synchronize]
 
 jobs:
@@ -869,7 +869,7 @@ jobs:
       - uses: myparcelnl/actions/pr-dependabot-description@v6
 ```
 
-Without `commit-override`, the job checks out no code of the pull request. With it, the action checks out the base and the head only for a pull request that Dependabot opened and an event that Dependabot sent, and runs no code from them (see above), so `pull_request_target` stays safe. The `concurrency` group makes one run wait for the other when Dependabot edits the description and pushes within seconds, so the notes comment is not posted twice.
+Without `commit-override`, the job checks out no code of the pull request. With it, the action checks out the base and the head only for a pull request that Dependabot opened and an event that Dependabot sent, and runs no code from them (see above). The `concurrency` group makes one run wait for the other when Dependabot edits the description and pushes within seconds, so the notes comment is not posted twice.
 
 ##### Inputs
 
