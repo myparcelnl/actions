@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file. See
 [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.2.2](https://github.com/myparcelnl/actions/compare/v6.2.1...v6.2.2) (2026-12-08)
+
+
+### :bug: Bug Fixes
+
+* **setup-app-credentials:** fix token cleanup that fails on a local path ([#183](https://github.com/myparcelnl/actions/issues/183)) ([2edf428](https://github.com/myparcelnl/actions/commit/2edf42881dfca6bf3f57f438a8abd7757fb65c31))
+
 ## [6.2.1](https://github.com/myparcelnl/actions/compare/v6.2.0...v6.2.1) (2026-12-08)
 
 
