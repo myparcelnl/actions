@@ -389,10 +389,10 @@ The following inputs are copied from the [codecov/codecov-action] action:
 
 [Source](codecov-coverage/action.yml)
 
-Replacement for [codecov/test-results-action] that supports glob input in `files`.
+Replacement for [codecov/codecov-action] with `report_type: test_results` that supports glob input in `files`.
 
 1. Runs [tj-actions/glob](https://github.com/tj-actions/glob) with the provided `files` input.
-2. Runs [codecov/test-results-action] with the resolved files.
+2. Runs [codecov/codecov-action] with `report_type: test_results` and the resolved files.
 
 ##### Example
 
@@ -418,7 +418,7 @@ Replacement for [codecov/test-results-action] that supports glob input in `files
 | -------- | ------- | -------------------------------------------------------------------------- | -------------- | ------- |
 | No       | `files` | Glob pattern or list of files to find results files, separated by newlines | `**/junit.xml` | –       |
 
-The following inputs are copied from the [codecov/test-results-action] action:
+The following inputs are copied from the [codecov/codecov-action] action:
 
 - `token`
 - `flags`
@@ -1501,7 +1501,6 @@ These inputs apply on top of the other inputs of the action that allows for GitH
 [`myparcelnl/php-xd`]: https://github.com/myparcelnl/docker-images/pkgs/container/php-xd
 [actions/checkout]: https://github.com/actions/checkout
 [codecov/codecov-action]: https://github.com/codecov/codecov-action
-[codecov/test-results-action]: https://github.com/codecov/test-results-action
 [composer-install]: #composer-install
 [composer-update]: #composer-update
 [docker/metadata-action]: https://github.com/docker/metadata-action
