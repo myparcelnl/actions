@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file. See
 [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.2.1](https://github.com/myparcelnl/actions/compare/v6.2.0...v6.2.1) (2026-12-08)
+
+
+### :bug: Bug Fixes
+
+* **pr-dependabot-description:** fix runs blocked on pull_request_target ([#181](https://github.com/myparcelnl/actions/issues/181)) ([7912ded](https://github.com/myparcelnl/actions/commit/7912ded289444e91b983bae47ac6eadd575bebc8))
+
 ## [6.2.0](https://github.com/myparcelnl/actions/compare/v6.1.0...v6.2.0) (2026-11-26)
 
 
