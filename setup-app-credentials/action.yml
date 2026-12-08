@@ -54,7 +54,7 @@ runs:
         private-key: ${{ inputs.private-key }}
         owner: ${{ inputs.owner }}
         repositories: ${{ inputs.repositories }}
-        skip-token-revoke: ${{ inputs.skip-token-revoke }}
+        skip-token-revoke: ${{ inputs.skip-token-revoke || 'false' }}
         github-api-url: ${{ inputs.github-api-url }}
 
     - name: 'Set outputs'
