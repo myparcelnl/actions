@@ -306,7 +306,7 @@ describe('pr-dependabot-description', () => {
 
     await runAction();
 
-    expect(setFailed).toHaveBeenCalledWith(expect.stringContaining('pull_request_target'));
+    expect(setFailed).toHaveBeenCalledWith(expect.stringContaining('the pull_request event'));
     expect(calls).toHaveLength(0);
   });
 

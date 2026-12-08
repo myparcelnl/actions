@@ -113,7 +113,7 @@ const run = async (): Promise<void> => {
   const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH ?? '', 'utf8')) as PullRequestEvent;
 
   if (!event.pull_request) {
-    throw new Error('No pull_request in the event payload. Run this action on the pull_request_target event.');
+    throw new Error('No pull_request in the event payload. Run this action on the pull_request event.');
   }
 
   const {number, body, user, html_url: url, title} = event.pull_request;
