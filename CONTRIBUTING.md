@@ -5,9 +5,7 @@
 - **Every pull request has a GitHub issue.** Search the existing issues first. When no
   issue exists, open one, and then link it in the pull request with `Fixes #123`. The issue
   is where we agree on the problem before somebody reviews a solution.
-- **Create your branch from `main`.** When the problem occurs only in an older major
-  version, create the branch from the branch of that version, such as `2.x`, and open the
-  pull request against that branch.
+- **Create your branch from `main`.**
 - **The title of the pull request is a [conventional commit]**, such as
   `fix(pr-label-by-review): fix the label of an approved pull request`. We squash a pull
   request into one commit. The release tooling reads the title to make the release and the
@@ -40,7 +38,7 @@ same way.
 
 An action with an `index.ts` runs JavaScript. After you change a `.ts` file of an action,
 or `private/build.ts`, run these commands, and commit the changed `dist/` files with your
-change:
+change. The pre-commit hook runs them for a staged `.ts` file:
 
 ```shell
 pnpm compile

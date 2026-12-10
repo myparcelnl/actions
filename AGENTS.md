@@ -19,7 +19,7 @@ inputs, the outputs or the behavior of an action is a breaking change for them.
 | ------------------------------------------------------------------------- | ------------------------------------- |
 | [`myparcelnl/docker-images`](https://github.com/myparcelnl/docker-images) | The image that the PHP actions run in |
 | [`myparcelnl/pdk`](https://github.com/myparcelnl/pdk)                     | `pdk-custom-build` builds with it     |
-| [`myparcelnl/js-pdk`](https://github.com/myparcelnl/js-pdk)               | The `pdk-*` actions build with it     |
+| [`myparcelnl/js-pdk`](https://github.com/myparcelnl/js-pdk)               | Most `pdk-*` actions build with it    |
 
 ## Writing
 
