@@ -3,6 +3,8 @@
 All notable changes to this project will be documented in this file. See
 [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.2.4](https://github.com/myparcelnl/actions/compare/v6.2.3...v6.2.4) (2026-12-10)
+
 ## [6.2.3](https://github.com/myparcelnl/actions/compare/v6.2.2...v6.2.3) (2026-12-08)
 
 
