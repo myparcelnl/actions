@@ -1,0 +1,99 @@
+name: 'Sync review status to Jira'
+description: 'Send the review status of a pull request to a Jira automation, so that its ticket follows the review.'
+
+inputs:
+  webhook-url:
+    description: 'URL of the incoming webhook of the Jira automation.'
+    required: true
+
+  webhook-token:
+    description: 'Secret of the incoming webhook of the Jira automation.'
+    required: true
+
+  project-key:
+    description: 'Key of the Jira project that holds the tickets.'
+    default: 'INT'
+
+  status-changes-requested:
+    description: 'Status to send when a reviewer requests changes.'
+    default: 'Feedback'
+
+  status-review-requested:
+    description: 'Status to send when a review is requested.'
+    default: 'Under review'
+
+outputs:
+  status:
+    description: 'The status that was sent to Jira. Empty when nothing was sent.'
+    value: ${{ steps.sync.outputs.status }}
+
+  issues:
+    description: 'The ticket keys that were sent to Jira, separated by spaces. Empty when nothing was sent.'
+    value: ${{ steps.sync.outputs.issues }}
+
+runs:
+  using: composite
+  steps:
+    - name: 'Send the review status to Jira'
+      id: sync
+      shell: bash
+      env:
+        # Passed through the environment, so the text cannot change the script.
+        PR_BODY: ${{ github.event.pull_request.body }}
+        PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+        EVENT_NAME: ${{ github.event_name }}
+        REVIEW_STATE: ${{ github.event.review.state }}
+        PROJECT_KEY: ${{ inputs.project-key }}
+        STATUS_CHANGES_REQUESTED: ${{ inputs.status-changes-requested }}
+        STATUS_REVIEW_REQUESTED: ${{ inputs.status-review-requested }}
+        WEBHOOK_URL: ${{ inputs.webhook-url }}
+        WEBHOOK_TOKEN: ${{ inputs.webhook-token }}
+      run: |
+        # The key becomes part of a pattern, so it may hold nothing else.
+        if ! [[ "$PROJECT_KEY" =~ ^[A-Z][A-Z0-9]+$ ]]; then
+          echo "::error::\"$PROJECT_KEY\" is not a Jira project key."
+          exit 1
+        fi
+
+        if [ "$EVENT_NAME" = 'pull_request_review' ]; then
+          # Of the reviews, only a request for changes moves the ticket.
+          if [ "$REVIEW_STATE" != 'changes_requested' ]; then
+            echo 'The review does not request changes, nothing to sync.'
+            exit 0
+          fi
+
+          status="$STATUS_CHANGES_REQUESTED"
+        else
+          status="$STATUS_REVIEW_REQUESTED"
+        fi
+
+        # The "Fixes" lines name the tickets of this pull request. A "Refs" line does not.
+        issue_keys=$(printf '%s' "$PR_BODY" | grep -oE "^Fixes $PROJECT_KEY-[0-9]+" | grep -oE "$PROJECT_KEY-[0-9]+" | sort -u || true)
+
+        # A branch is named after its ticket, as in "feat/INT-1234-short-name".
+        if [ -z "$issue_keys" ]; then
+          issue_keys=$(printf '%s' "$PR_BRANCH" | grep -oE "$PROJECT_KEY-[0-9]+" | head -n 1 || true)
+        fi
+
+        if [ -z "$issue_keys" ]; then
+          echo "The pull request names no $PROJECT_KEY ticket, nothing to sync."
+          exit 0
+        fi
+
+        # The keys hold no spaces, so word splitting gives one argument per key.
+        # shellcheck disable=SC2086
+        payload=$(jq --compact-output --null-input --arg status "$status" \
+          '{issues: $ARGS.positional, status: $status}' --args $issue_keys)
+
+        echo "Asking Jira for the status \"$status\": $payload"
+
+        curl --fail-with-body --silent --show-error \
+          --request POST "$WEBHOOK_URL" \
+          --header 'Content-Type: application/json' \
+          --header "X-Automation-Webhook-Token: $WEBHOOK_TOKEN" \
+          --data "$payload"
+
+        {
+          echo "status=$status"
+          echo "issues=$(echo $issue_keys)"
+        } >> "$GITHUB_OUTPUT"
