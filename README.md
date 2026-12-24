@@ -948,7 +948,7 @@ The action reads the tickets from the `Fixes INT-1234` lines of the description.
 
 The action does not move the ticket. It sends `{"issues": ["INT-1234"], "status": "Feedback"}` to the incoming webhook of a Jira automation. The automation makes the transition, and decides from which status a ticket may move.
 
-The Jira automation is "PR review status vanuit GitHub". Its webhook URL and token are in 1Password, in the item "Jira automation: PR review status vanuit GitHub" in the vault "Team Integration", together with the owner and the admins of the automation. They are also in the organization secrets `JIRA_REVIEW_WEBHOOK_URL` and `JIRA_REVIEW_WEBHOOK_TOKEN`, which only `shopware`, `woocommerce` and `prestashop` can read. To use the action in another repository, an organization admin adds that repository to the access list of both secrets.
+The Jira automation is "PR review status vanuit GitHub". Its webhook URL and token are in 1Password, in the item "Jira automation: PR review status vanuit GitHub" in the vault "Team Integration", together with the owner and the admins of the automation. They are also in the organization secrets `JIRA_REVIEW_WEBHOOK_URL` and `JIRA_REVIEW_WEBHOOK_TOKEN`. Do not add them as repository secrets: a repository secret takes precedence over an organization secret with the same name, so a new token would then have to be replaced in each repository.
 
 ##### Example
 
