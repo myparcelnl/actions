@@ -1396,8 +1396,8 @@ Caches the PHP data that the PDK app builder generates: PHP Scoper, the scoped s
 
 [Source](pdk-builder/action.yml)
 
-Runs a command of `pdk-builder` (`@myparcel-pdk/app-builder`) with `pnpm exec`. The package must be installed in the
-project. When you pass `image`, the action passes a Docker command for that image to the builder.
+Runs a command of `pdk-builder` (`@myparcel-dev/pdk-app-builder`) with `pnpm exec`. The package must be installed in
+the project. When you pass `image`, the action passes a Docker command for that image to the builder.
 
 ##### Inputs
 
