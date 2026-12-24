@@ -6,12 +6,17 @@
   issue exists, open one, and then link it in the pull request with `Fixes #123`. The issue
   is where we agree on the problem before somebody reviews a solution.
 - **Create your branch from `main`.**
+- **Keep your pull request small and about one subject.** That makes it easier to review.
 - **The title of the pull request is a [conventional commit]**, such as
   `fix(pr-label-by-review): fix the label of an approved pull request`. We squash a pull
   request into one commit. The release tooling reads the title to make the release and the
   changelog.
 - **Run the tests before you open the pull request.** A pull request with a failed test is
   not reviewed.
+- **Report a security vulnerability in private.** Send an email to security@myparcel.nl, and do
+  not open a public issue.
+- **Please write in English**, so that everyone can understand it. An issue in Dutch is fine
+  too.
 
 ## Set up the project
 
@@ -34,7 +39,7 @@ same way.
 
 An action with an `index.ts` runs JavaScript. After you change a `.ts` file of an action,
 or `private/build.ts`, run these commands, and commit the changed `dist/` files with your
-change. The pre-commit hook runs them for a staged `.ts` file:
+change:
 
 ```shell
 pnpm compile

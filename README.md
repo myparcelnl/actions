@@ -230,7 +230,6 @@ Sync a directory to an S3 bucket. Optionally invalidates a CloudFront distributi
   with:
     source: dist
     bucket: my-bucket
-    delete: true
     distribution-id: E1234567890ABC
 ```
 
@@ -240,7 +239,6 @@ Sync a directory to an S3 bucket. Optionally invalidates a CloudFront distributi
 | -------- | ----------------- | ----------------------------------------------------------------------------------------- | --------------------------- | ------- |
 | Yes      | `source`          | The directory to sync.                                                                    | `dist`                      | –       |
 | Yes      | `bucket`          | Name of the S3 bucket to sync to.                                                         | `${{ secrets.AWS_BUCKET }}` | –       |
-| No       | `delete`          | Delete files that exist in the destination but not in the source during sync.             | `true`                      | `false` |
 | No       | `distribution-id` | The CloudFront distribution ID. When set, the distribution is invalidated after the sync. | `E1234567890ABC`            | –       |
 
 ### PHP
@@ -517,7 +515,6 @@ Builds a docker image from a Dockerfile. Build results are cached between jobs u
 | Required | Name                | Description                        | Example                               | Default                    |
 | -------- | ------------------- | ---------------------------------- | ------------------------------------- | -------------------------- |
 | No       | `image`             | Image name                         | `my-name/my-image`                    | `${{ github.repository }}` |
-| No       | `dockerfile`        | Path to dockerfile                 | `./docker/prod.Dockerfile`            | `Dockerfile`               |
 | No       | `context`           | Directory to build from            | `./docker`                            | `.`                        |
 | No       | `target`            | Target stage to build              | `prod`                                | –                          |
 | No       | `registry`          | Packages registry to use           | `docker.io`                           | `ghcr.io`                  |
@@ -786,7 +783,6 @@ Find an artifact in a repository. Returns the ID of the artifact if it exists.
   id: artifact
   with:
     artifact-name: my-artifact
-    repository: myparcelnl/actions
     per-page: 10
     max-age: 12 # hours
 ```
@@ -795,12 +791,11 @@ Find an artifact in a repository. Returns the ID of the artifact if it exists.
 
 This action uses the [App inputs](#app-inputs), as well as the following:
 
-| Required | Name            | Description                                  | Example              | Default                    |
-| -------- | --------------- | -------------------------------------------- | -------------------- | -------------------------- |
-| Yes      | `artifact-name` | The name of the artifact to check for.       | `my-artifact`        | –                          |
-| No       | `repository`    | The repository to check for the artifact in. | `myparcelnl/actions` | `${{ github.repository }}` |
-| No       | `per-page`      | The number of artifacts to fetch per page.   | `20`                 | `20`                       |
-| No       | `max-age`       | The maximum age of the artifact in hours.    | `24`                 | `24`                       |
+| Required | Name            | Description                                | Example       | Default |
+| -------- | --------------- | ------------------------------------------ | ------------- | ------- |
+| Yes      | `artifact-name` | The name of the artifact to check for.     | `my-artifact` | –       |
+| No       | `per-page`      | The number of artifacts to fetch per page. | `20`          | `20`    |
+| No       | `max-age`       | The maximum age of the artifact in hours.  | `24`          | `24`    |
 
 ##### Outputs
 
@@ -996,8 +991,8 @@ Label a pull request based on the review state. For use with the `pull_request_r
 
 - Uses `inputs.required-approvals` if passed.
 - If this input is not passed, the action gets the number from the branch protection or the rulesets of the base
-  branch, as `inputs.protection-type` says. You need an app or access token with the `read settings` permission for
-  this.
+  branch, as `inputs.protection-type` says. For `branch-protection`, you need an app or access token with the
+  `Administration` read permission.
 
 2. Calculates whether the PR is approved or changes are requested.
 3. Labels the PR accordingly, removing labels that are no longer relevant.
@@ -1022,7 +1017,7 @@ Label a pull request based on the review state. For use with the `pull_request_r
 
     label-approved: 'yay' # The label to add when the PR is approved.
     label-changes-requested: 'nay' # The label to add when changes are requested.
-    required-approvals: 2 # The number of reviews required to merge the PR. Should be passed only if you don't have an access token or app with the read settings permission.
+    required-approvals: 2 # The number of reviews required to merge the PR. Should be passed only if you don't have an access token or app with the `Administration` read permission.
     protection-type: 'rulesets' # Whether to use branch protection or rulesets to determine the number of required reviews.
 ```
 
@@ -1030,14 +1025,14 @@ Label a pull request based on the review state. For use with the `pull_request_r
 
 This action uses the [App inputs](#app-inputs), as well as the following:
 
-| Required | Name                      | Description                                                                                                                               | Example          | Default             |
-| -------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------- | ------------------- |
-| false    | `required-approvals`      | The number of reviews required to merge the PR. Can be passed if you don't have an access token or app with the read settings permission. | `2`              | –                   |
-| false    | `label-approved`          | The label to add when the PR is approved.                                                                                                 | `ready to merge` | `approved`          |
-| false    | `label-changes-requested` | The label to add when changes are requested.                                                                                              | `needs work`     | `changes requested` |
-| false    | `protection-type`         | Whether to use `branch-protection` or `rulesets` to determine the number of required reviews.                                             | `rulesets`       | `branch-protection` |
-| false    | `ignore-bots`             | Ignore reviews from bot accounts, such as Copilot, when counting approvals.                                                               | `false`          | `true`              |
-| false    | `ignore-reviewers`        | Comma-separated list of reviewer logins to ignore when counting approvals.                                                                | `octocat,hubot`  | –                   |
+| Required | Name                      | Description                                                                                                                                       | Example          | Default             |
+| -------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- | ------------------- |
+| false    | `required-approvals`      | The number of reviews required to merge the PR. Can be passed if you don't have an access token or app with the `Administration` read permission. | `2`              | –                   |
+| false    | `label-approved`          | The label to add when the PR is approved.                                                                                                         | `ready to merge` | `approved`          |
+| false    | `label-changes-requested` | The label to add when changes are requested.                                                                                                      | `needs work`     | `changes requested` |
+| false    | `protection-type`         | Whether to use `branch-protection` or `rulesets` to determine the number of required reviews.                                                     | `rulesets`       | `branch-protection` |
+| false    | `ignore-bots`             | Ignore reviews from bot accounts, such as Copilot, when counting approvals.                                                                       | `false`          | `true`              |
+| false    | `ignore-reviewers`        | Comma-separated list of reviewer logins to ignore when counting approvals.                                                                        | `octocat,hubot`  | –                   |
 
 #### pr-post-artifacts
 
@@ -1257,11 +1252,9 @@ Save and restore the [Nx](https://nx.dev/) cache.
 
 ##### Outputs
 
-| Name                | Description                                                   | Example    |
-| ------------------- | ------------------------------------------------------------- | ---------- |
-| `cache-hit`         | Whether an exact match was found for the primary key.         | `true`     |
-| `cache-primary-key` | The resolved cache key for which a cache match was attempted. | `nx-cache` |
-| `cache-matched-key` | The key of the cache that was restored.                       | `nx-cache` |
+| Name        | Description                                           | Example |
+| ----------- | ----------------------------------------------------- | ------- |
+| `cache-hit` | Whether an exact match was found for the primary key. | `true`  |
 
 #### nx-run
 
@@ -1374,7 +1367,8 @@ The same outputs as [pdk-setup](#pdk-setup).
 
 [Source](pdk-setup-frontend/action.yml)
 
-Sets up pnpm, restores the [Nx](https://nx.dev/) cache when Nx is installed, and runs `pdk-builder translations`.
+Sets up pnpm, installs the dependencies from `pnpm-lock.yaml` (required), restores the [Nx](https://nx.dev/) cache when
+Nx is installed, and runs `pdk-builder translations`.
 
 #### pdk-cache
 
@@ -1398,6 +1392,14 @@ Caches the PHP data that the PDK app builder generates: PHP Scoper, the scoped s
 
 Runs a command of `pdk-builder` (`@myparcel-dev/pdk-app-builder`) with `pnpm exec`. The package must be installed in
 the project. When you pass `image`, the action passes a Docker command for that image to the builder.
+
+##### Example
+
+```yaml
+- uses: myparcelnl/actions/pdk-builder@v6
+  with:
+    command: translations
+```
 
 ##### Inputs
 
@@ -1449,6 +1451,19 @@ must have been built.
 Runs [semantic-release](#semantic-release) for a plugin that uses the PDK. The release config must have the app builder
 release step. The action authenticates as a GitHub app and sets up the backend, the frontend and the cache first.
 
+##### Example
+
+```yaml
+- uses: myparcelnl/actions/pdk-semantic-release@v6
+  with:
+    app-id: ${{ secrets.APP_ID }}
+    private-key: ${{ secrets.APP_PRIVATE_KEY }}
+    source-files: |
+      src/**/*
+      config/**/*
+      scoper.inc.php
+```
+
 ##### Inputs
 
 | Required | Name                 | Description                                                        | Example                          | Default                                                                |
@@ -1457,7 +1472,6 @@ release step. The action authenticates as a GitHub app and sets up the backend, 
 | Yes      | `private-key`        | The private key of the app.                                        | `${{ secrets.APP_PRIVATE_KEY }}` | –                                                                      |
 | Yes      | `source-files`       | Glob patterns of the files that the source cache key is made from. | `src/**/*.php`                   | –                                                                      |
 | No       | `vendor-files`       | Glob patterns of the files that the vendor cache key is made from. | `composer.json`                  | `composer.json`, `composer.lock`, `scoper.inc.php`, `scoper.*.inc.php` |
-| No       | `vendor-key`         | Not used: the action does not read it.                             | `install-no-dev`                 | –                                                                      |
 | No       | `php-version`        | PHP version that is used.                                          | `8.1`                            | `7.4`                                                                  |
 | No       | `php-scoper-version` | PHP Scoper version.                                                | `^0.18.0`                        | `^0.18.0`                                                              |
 
@@ -1475,20 +1489,33 @@ release step. The action authenticates as a GitHub app and sets up the backend, 
 Creates prerelease artifacts for a plugin that uses the PDK. Works with the `pull_request`, `push`, `workflow_dispatch`
 and `repository_dispatch` events. The `mode` input defaults to the name of the event.
 
+##### Example
+
+```yaml
+- uses: myparcelnl/actions/pdk-prerelease@v6
+  with:
+    app-id: ${{ secrets.APP_ID }}
+    private-key: ${{ secrets.APP_PRIVATE_KEY }}
+    pr-number: ${{ github.event.pull_request.number }}
+    source-files: |
+      src/**/*
+      config/**/*
+      scoper.inc.php
+```
+
 ##### Inputs
 
-| Required | Name                 | Description                                                                               | Example                          | Default                                                                            |
-| -------- | -------------------- | ----------------------------------------------------------------------------------------- | -------------------------------- | ---------------------------------------------------------------------------------- |
-| Yes      | `app-id`             | The app ID of the GitHub app.                                                             | `${{ secrets.APP_ID }}`          | –                                                                                  |
-| Yes      | `private-key`        | The private key of the GitHub app.                                                        | `${{ secrets.APP_PRIVATE_KEY }}` | –                                                                                  |
-| Yes      | `source-files`       | Glob patterns of the files that the source cache key is made from.                        | `src/**/*.php`                   | –                                                                                  |
-| No       | `ref`                | The ref to check out.                                                                     | `main`                           | `${{ github.event.client_payload.ref \|\| github.ref }}`                           |
-| No       | `pr-number`          | Pull request number. Needed when `mode` is `pull_request`.                                | `123`                            | `${{ github.event.client_payload.pull_request.number }}`                           |
-| No       | `mode`               | The mode to run in: `pull_request`, `push`, `workflow_dispatch` or `repository_dispatch`. | `push`                           | `${{ github.event_name }}`                                                         |
-| No       | `upgrade-pdk-deps`   | Not used: the action does not read it.                                                    | `false`                          | `true`                                                                             |
-| No       | `vendor-files`       | Glob patterns of the files that the vendor cache key is made from.                        | `**/composer.json`               | `**/composer.json`, `**/composer.lock`, `**/scoper.inc.php`, `**/scoper.*.inc.php` |
-| No       | `php-version`        | PHP version that is used.                                                                 | `8.1`                            | `7.4`                                                                              |
-| No       | `php-scoper-version` | PHP Scoper version.                                                                       | `^0.18.0`                        | `^0.18.0`                                                                          |
+| Required | Name                 | Description                                                                                                                                                                              | Example                          | Default                                                                            |
+| -------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | ---------------------------------------------------------------------------------- |
+| Yes      | `app-id`             | Not used: the action does not read it.                                                                                                                                                   | `${{ secrets.APP_ID }}`          | –                                                                                  |
+| Yes      | `private-key`        | Not used: the action does not read it.                                                                                                                                                   | `${{ secrets.APP_PRIVATE_KEY }}` | –                                                                                  |
+| Yes      | `source-files`       | Glob patterns of the files that the source cache key is made from.                                                                                                                       | `src/**/*.php`                   | –                                                                                  |
+| No       | `ref`                | The ref to check out.                                                                                                                                                                    | `main`                           | `${{ github.event.client_payload.ref \|\| github.ref }}`                           |
+| No       | `pr-number`          | Pull request number. Needed when `mode` is `pull_request`. On a `pull_request` event, pass `${{ github.event.pull_request.number }}`: the default is only set for `repository_dispatch`. | `123`                            | `${{ github.event.client_payload.pull_request.number }}`                           |
+| No       | `mode`               | The mode to run in: `pull_request`, `push`, `workflow_dispatch` or `repository_dispatch`.                                                                                                | `push`                           | `${{ github.event_name }}`                                                         |
+| No       | `vendor-files`       | Glob patterns of the files that the vendor cache key is made from.                                                                                                                       | `**/composer.json`               | `**/composer.json`, `**/composer.lock`, `**/scoper.inc.php`, `**/scoper.*.inc.php` |
+| No       | `php-version`        | PHP version that is used.                                                                                                                                                                | `8.1`                            | `7.4`                                                                              |
+| No       | `php-scoper-version` | PHP Scoper version.                                                                                                                                                                      | `^0.18.0`                        | `^0.18.0`                                                                          |
 
 ##### Outputs
 
@@ -1501,8 +1528,23 @@ and `repository_dispatch` events. The `mode` input defaults to the name of the e
 [Source](pdk-custom-build/action.yml)
 
 Creates a build of a plugin with a specific ref of [`myparcelnl/pdk`](https://github.com/myparcelnl/pdk) and of
-[`myparcelnl/js-pdk`](https://github.com/myparcelnl/js-pdk), and uploads it as a release artifact. A ref of `main` uses
-the version that the project already has. The action writes a summary of the build.
+[`myparcelnl/js-pdk`](https://github.com/myparcelnl/js-pdk), and uploads it as a release artifact. With a ref
+of `main`, the project keeps its own version of the JS PDK, and Composer installs the newest version of the PHP PDK that
+`composer.json` allows. The action writes a summary of the build.
+
+##### Example
+
+```yaml
+- uses: actions/checkout@v7
+
+- uses: myparcelnl/actions/pdk-custom-build@v6
+  with:
+    php-pdk-ref: feat/my-feature
+    source-files: |
+      src/**/*
+      config/**/*
+      scoper.inc.php
+```
 
 ##### Inputs
 
@@ -1594,7 +1636,6 @@ Create cache keys for use with [actions/cache].
 
 | Required | Name           | Description                                              | Example    | Default |
 | -------- | -------------- | -------------------------------------------------------- | ---------- | ------- |
-| No       | `os`           | Include the OS in the cache key                          | `true`     | `false` |
 | Yes      | `key`          | The base key for the cache                               | `composer` | –       |
 | No       | `input`        | Input list to use for generating the cache key           | `7.4`      | –       |
 | No       | `restore-keys` | Number of restore keys. Set to 0 to disable restore keys | `2`        | `auto`  |
