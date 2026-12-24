@@ -10,6 +10,10 @@ inputs:
     description: 'Secret of the incoming webhook of the Jira automation.'
     required: true
 
+  token:
+    description: 'GitHub token to read the permission of the reviewer with.'
+    default: ${{ github.token }}
+
   project-key:
     description: 'Key of the Jira project that holds the tickets.'
     default: 'INT'
@@ -43,6 +47,10 @@ runs:
         PR_BRANCH: ${{ github.event.pull_request.head.ref }}
         EVENT_NAME: ${{ github.event_name }}
         REVIEW_STATE: ${{ github.event.review.state }}
+        REVIEWER: ${{ github.event.review.user.login }}
+        REVIEWER_TYPE: ${{ github.event.review.user.type }}
+        REPOSITORY: ${{ github.repository }}
+        GH_TOKEN: ${{ inputs.token }}
         PROJECT_KEY: ${{ inputs.project-key }}
         STATUS_CHANGES_REQUESTED: ${{ inputs.status-changes-requested }}
         STATUS_REVIEW_REQUESTED: ${{ inputs.status-review-requested }}
@@ -61,6 +69,24 @@ runs:
             echo 'The review does not request changes, nothing to sync.'
             exit 0
           fi
+
+          # A bot is not a collaborator, so its permission cannot be read.
+          if [ "$REVIEWER_TYPE" = 'Bot' ]; then
+            echo "\"$REVIEWER\" is a bot, nothing to sync."
+            exit 0
+          fi
+
+          # Anyone can review a pull request in a public repository. Only a reviewer who can
+          # write to the repository moves the ticket.
+          permission=$(gh api "repos/$REPOSITORY/collaborators/$REVIEWER/permission" --jq '.permission')
+
+          case "$permission" in
+            admin | maintain | write | push) ;;
+            *)
+              echo "\"$REVIEWER\" cannot write to this repository, nothing to sync."
+              exit 0
+              ;;
+          esac
 
           status="$STATUS_CHANGES_REQUESTED"
         else

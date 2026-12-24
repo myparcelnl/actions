@@ -942,6 +942,7 @@ Send the review status of a pull request to a Jira automation, so that its ticke
 - When a reviewer requests changes, the action sends the status `Feedback`.
 - When a review is requested, the action sends the status `Under review`.
 - The action does nothing for a review that does not request changes, or when the pull request names no ticket.
+- The action does nothing for a review of a bot, or of a user who cannot write to the repository. Anyone can review a pull request in a public repository.
 
 The action reads the tickets from the `Fixes INT-1234` lines of the description. Without such a line, it takes the key from the branch name, as in `feat/INT-1234-short-name`.
 
@@ -973,13 +974,14 @@ jobs:
 
 ##### Inputs
 
-| Required | Name                       | Description                                            | Example                                    | Default        |
-| -------- | -------------------------- | ------------------------------------------------------ | ------------------------------------------ | -------------- |
-| Yes      | `webhook-url`              | URL of the incoming webhook of the Jira automation.    | `${{ secrets.JIRA_REVIEW_WEBHOOK_URL }}`   | –              |
-| Yes      | `webhook-token`            | Secret of the incoming webhook of the Jira automation. | `${{ secrets.JIRA_REVIEW_WEBHOOK_TOKEN }}` | –              |
-| No       | `project-key`              | Key of the Jira project that holds the tickets.        | `INT`                                      | `INT`          |
-| No       | `status-changes-requested` | Status to send when a reviewer requests changes.       | `Feedback`                                 | `Feedback`     |
-| No       | `status-review-requested`  | Status to send when a review is requested.             | `Under review`                             | `Under review` |
+| Required | Name                       | Description                                               | Example                                    | Default               |
+| -------- | -------------------------- | --------------------------------------------------------- | ------------------------------------------ | --------------------- |
+| Yes      | `webhook-url`              | URL of the incoming webhook of the Jira automation.       | `${{ secrets.JIRA_REVIEW_WEBHOOK_URL }}`   | –                     |
+| Yes      | `webhook-token`            | Secret of the incoming webhook of the Jira automation.    | `${{ secrets.JIRA_REVIEW_WEBHOOK_TOKEN }}` | –                     |
+| No       | `token`                    | GitHub token to read the permission of the reviewer with. | `${{ secrets.GITHUB_TOKEN }}`              | `${{ github.token }}` |
+| No       | `project-key`              | Key of the Jira project that holds the tickets.           | `INT`                                      | `INT`                 |
+| No       | `status-changes-requested` | Status to send when a reviewer requests changes.          | `Feedback`                                 | `Feedback`            |
+| No       | `status-review-requested`  | Status to send when a review is requested.                | `Under review`                             | `Under review`        |
 
 ##### Outputs
 
