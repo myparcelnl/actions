@@ -965,7 +965,7 @@ jobs:
     # A pull request from a fork gets no secrets, so it cannot reach Jira.
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
-    # The action only calls Jira, so GITHUB_TOKEN needs no permissions.
+    # GITHUB_TOKEN only reads the permission of the reviewer, which needs no extra permissions.
     permissions: {}
     steps:
       - uses: myparcelnl/actions/pr-jira-sync@v6
