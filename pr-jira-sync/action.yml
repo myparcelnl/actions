@@ -46,6 +46,7 @@ runs:
         PR_BODY: ${{ github.event.pull_request.body }}
         PR_BRANCH: ${{ github.event.pull_request.head.ref }}
         EVENT_NAME: ${{ github.event_name }}
+        EVENT_ACTION: ${{ github.event.action }}
         REVIEW_STATE: ${{ github.event.review.state }}
         REVIEWER: ${{ github.event.review.user.login }}
         REVIEWER_TYPE: ${{ github.event.review.user.type }}
@@ -89,8 +90,12 @@ runs:
           esac
 
           status="$STATUS_CHANGES_REQUESTED"
-        else
+        elif [ "$EVENT_NAME" = 'pull_request' ] && [ "$EVENT_ACTION" = 'review_requested' ]; then
           status="$STATUS_REVIEW_REQUESTED"
+        else
+          # A workflow without `types` also runs on a push, which is not a review request.
+          echo "The event \"$EVENT_NAME\" with type \"$EVENT_ACTION\" is not a review or a review request, nothing to sync."
+          exit 0
         fi
 
         # The "Fixes" lines name the tickets of this pull request. A "Refs" line does not.
