@@ -59,6 +59,7 @@ runs:
         STATUS_REVIEW_REQUESTED: ${{ inputs.status-review-requested }}
         WEBHOOK_URL: ${{ inputs.webhook-url }}
         WEBHOOK_TOKEN: ${{ inputs.webhook-token }}
+      #language=bash
       run: |
         # The key becomes part of a pattern, so it may hold nothing else.
         if ! [[ "$PROJECT_KEY" =~ ^[A-Z][A-Z0-9]+$ ]]; then
