@@ -960,9 +960,11 @@ on:
   pull_request:
     types: [review_requested]
 
-# One run at a time for each pull request, so the statuses reach Jira in the order of the events.
+# One run at a time for each pull request. With `queue: max`, a new run waits behind the
+# runs before it, and does not cancel a run that waits, such as a request for changes.
 concurrency:
   group: '${{ github.workflow }}-${{ github.event.pull_request.number }}'
+  queue: max
 
 jobs:
   sync:
