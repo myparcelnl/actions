@@ -64,7 +64,7 @@ runs:
           exit 1
         fi
 
-        if [ "$EVENT_NAME" = 'pull_request_review' ]; then
+        if [ "$EVENT_NAME" = 'pull_request_review' ] && [ "$EVENT_ACTION" = 'submitted' ]; then
           # Of the reviews, only a request for changes moves the ticket.
           if [ "$REVIEW_STATE" != 'changes_requested' ]; then
             echo 'The review does not request changes, nothing to sync.'
@@ -93,8 +93,9 @@ runs:
         elif [ "$EVENT_NAME" = 'pull_request' ] && [ "$EVENT_ACTION" = 'review_requested' ]; then
           status="$STATUS_REVIEW_REQUESTED"
         else
-          # A workflow without `types` also runs on a push, which is not a review request.
-          echo "The event \"$EVENT_NAME\" with type \"$EVENT_ACTION\" is not a review or a review request, nothing to sync."
+          # A workflow without `types` also runs on a push, and on a review that is edited or
+          # dismissed. None of these is a new review or a review request.
+          echo "The event \"$EVENT_NAME\" with type \"$EVENT_ACTION\" is not a submitted review or a review request, nothing to sync."
           exit 0
         fi
 
@@ -117,7 +118,7 @@ runs:
         # GitHub does not check a required input of a composite action, and a missing secret is
         # an empty string. Without this check, a call without a token can still succeed. The
         # check comes after the ticket lookup, because a run that Dependabot starts gets no
-        # secrets, and its pull request names no ticket.
+        # Actions secrets, and its pull request names no ticket.
         for name in WEBHOOK_URL WEBHOOK_TOKEN; do
           if [ -z "${!name}" ]; then
             input=$(printf '%s' "$name" | tr '[:upper:]_' '[:lower:]-')
