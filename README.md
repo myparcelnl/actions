@@ -2,7 +2,9 @@
 
 ![GitHub tag (latest by date)](https://img.shields.io/github/v/tag/myparcelnl/actions?style=for-the-badge)
 
-This is a collection of reusable composite actions for GitHub Actions workflows.
+A collection of reusable GitHub Actions that MyParcel uses in its own workflows. Use an action in a step of your
+workflow, for example `uses: myparcelnl/actions/semantic-release@v6`. Most actions are composite actions. Some run
+JavaScript.
 
 ## Overview
 
@@ -10,6 +12,7 @@ This is a collection of reusable composite actions for GitHub Actions workflows.
 - [Actions](#actions)
   - [Authentication](#authentication)
     - [setup-app-credentials](#setup-app-credentials)
+    - [setup-git-credentials](#setup-git-credentials)
   - [AWS](#aws)
     - [aws-setup](#aws-setup)
     - [aws-s3-sync](#aws-s3-sync)
@@ -18,8 +21,12 @@ This is a collection of reusable composite actions for GitHub Actions workflows.
     - [composer-update](#composer-update)
     - [composer-behat](#composer-behat)
     - [composer-pest](#composer-pest)
+    - [composer-phpstan](#composer-phpstan)
+    - [composer-create-env-file](#composer-create-env-file)
   - [Testing](#testing)
-    - [update-coverage](#update-coverage)
+    - [codecov-coverage](#codecov-coverage)
+    - [codecov-test-results](#codecov-test-results)
+    - [collect-test-results](#collect-test-results)
   - [Docker](#docker)
     - [build-docker-image](#build-docker-image)
     - [pull-docker-image](#pull-docker-image)
@@ -27,7 +34,6 @@ This is a collection of reusable composite actions for GitHub Actions workflows.
     - [semantic-release](#semantic-release)
   - [Git](#git)
     - [has-refs-between](#has-refs-between)
-    - [setup-git-credentials](#setup-git-credentials)
     - [rebase](#rebase)
     - [update-tags](#update-tags)
     - [compare-branches](#compare-branches)
@@ -45,11 +51,22 @@ This is a collection of reusable composite actions for GitHub Actions workflows.
     - [repository-dispatch](#repository-dispatch)
     - [stale](#stale)
     - [toggle-label](#toggle-label)
-    - [update-comment](#update-comment)
+    - [create-or-update-comment](#create-or-update-comment)
   - [Nx](#nx)
     - [nx-cache](#nx-cache)
     - [nx-run](#nx-run)
     - [nx-run-many](#nx-run-many)
+  - [PDK](#pdk)
+    - [pdk-setup](#pdk-setup)
+    - [pdk-setup-backend](#pdk-setup-backend)
+    - [pdk-setup-frontend](#pdk-setup-frontend)
+    - [pdk-cache](#pdk-cache)
+    - [pdk-builder](#pdk-builder)
+    - [pdk-create-docker-command](#pdk-create-docker-command)
+    - [pdk-release](#pdk-release)
+    - [pdk-semantic-release](#pdk-semantic-release)
+    - [pdk-prerelease](#pdk-prerelease)
+    - [pdk-custom-build](#pdk-custom-build)
   - [Miscellaneous](#miscellaneous)
     - [bun-install](#bun-install)
     - [bundlewatch](#bundlewatch)
@@ -57,14 +74,17 @@ This is a collection of reusable composite actions for GitHub Actions workflows.
     - [deprecated](#deprecated)
     - [format-string](#format-string)
     - [hash-string](#hash-string)
+  - [Deprecated actions](#deprecated-actions)
+- [App inputs](#app-inputs)
+- [Contributing](#contributing)
 
 ## General usage
 
 ### Versioning
 
-We use semantic versioning. We will only push breaking changes to major updates.
+The actions use semantic versioning. A breaking change is only released in a major version.
 Minor versions are features, additions and improvements, and patch versions are
-bug fixes. **We recommend using a major version.**
+bug fixes. **Use a major version.**
 
 | Version | Constraint              |
 | ------- | :---------------------- |
@@ -116,12 +136,16 @@ Generate credentials for a [GitHub app].
 
 ##### Inputs
 
-| Required | Name          | Description                 | Example                          | Default |
-| -------- | ------------- | --------------------------- | -------------------------------- | ------- |
-| Yes      | `app-id`      | The app ID of the app.      | `${{ secrets.APP_ID }}`          | –       |
-| Yes      | `private-key` | The private key of the app. | `${{ secrets.APP_PRIVATE_KEY }}` | –       |
+| Required | Name                | Description                                              | Example                          | Default                                         |
+| -------- | ------------------- | -------------------------------------------------------- | -------------------------------- | ----------------------------------------------- |
+| Yes      | `app-id`            | The app ID of the app.                                   | `${{ secrets.APP_ID }}`          | –                                               |
+| Yes      | `private-key`       | The private key of the app.                              | `${{ secrets.APP_PRIVATE_KEY }}` | –                                               |
+| No       | `owner`             | The owner of the GitHub App installation.                | `myparcelnl`                     | The owner of the current repository             |
+| No       | `repositories`      | The repositories to install the GitHub App on.           | `pdk,js-pdk`                     | The current repository, when `owner` is not set |
+| No       | `skip-token-revoke` | When truthy, the token is not revoked when the job ends. | `true`                           | `false`                                         |
+| No       | `github-api-url`    | The URL of the GitHub REST API.                          | `https://api.github.com`         | `${{ github.api_url }}`                         |
 
-As well as the inputs from [actions/create-github-app-token@v1](https://github.com/actions/create-github-app-token).
+The action passes these inputs to [actions/create-github-app-token](https://github.com/actions/create-github-app-token).
 
 ##### Outputs
 
@@ -175,48 +199,48 @@ Setup AWS credentials for use with other AWS actions.
 ```yaml
 - uses: myparcelnl/actions/aws-setup@v6
   with:
-    aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-    aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-    aws-region: eu-west-1
+    access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+    secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+    region: eu-west-1
 ```
 
 ##### Inputs
 
-| Required | Name                    | Description                | Example                                | Default |
-| -------- | ----------------------- | -------------------------- | -------------------------------------- | ------- |
-| Yes      | `aws-access-key-id`     | The AWS access key ID.     | `${{ secrets.AWS_ACCESS_KEY_ID }}`     | –       |
-| Yes      | `aws-secret-access-key` | The AWS secret access key. | `${{ secrets.AWS_SECRET_ACCESS_KEY }}` | –       |
-| Yes      | `aws-region`            | The AWS region.            | `eu-west-1`                            | –       |
+| Required | Name                | Description                | Example                                | Default |
+| -------- | ------------------- | -------------------------- | -------------------------------------- | ------- |
+| Yes      | `access-key-id`     | The AWS access key ID.     | `${{ secrets.AWS_ACCESS_KEY_ID }}`     | –       |
+| Yes      | `secret-access-key` | The AWS secret access key. | `${{ secrets.AWS_SECRET_ACCESS_KEY }}` | –       |
+| Yes      | `region`            | The AWS region.            | `eu-west-1`                            | –       |
 
 #### aws-s3-sync
 
 [Source](aws-s3-sync/action.yml)
 
-Sync a directory to an S3 bucket. Must be run after [aws-setup].
+Sync a directory to an S3 bucket. Optionally invalidates a CloudFront distribution afterwards. Must be run after [aws-setup].
 
 ##### Example
 
 ```yaml
 - uses: myparcelnl/actions/aws-setup@v6
   with:
-    aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-    aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-    aws-region: eu-west-1
+    access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+    secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+    region: eu-west-1
 
 - uses: myparcelnl/actions/aws-s3-sync@v6
   with:
     source: dist
     bucket: my-bucket
-    delete: true
+    distribution-id: E1234567890ABC
 ```
 
 ##### Inputs
 
-| Required | Name     | Description                                                                   | Example                     | Default |
-| -------- | -------- | ----------------------------------------------------------------------------- | --------------------------- | ------- |
-| Yes      | `source` | The directory to sync.                                                        | `dist`                      | –       |
-| Yes      | `bucket` | Name of the S3 bucket to sync to.                                             | `${{ secrets.AWS_BUCKET }}` | –       |
-| No       | `delete` | Delete files that exist in the destination but not in the source during sync. | `true`                      | `false` |
+| Required | Name              | Description                                                                               | Example                     | Default |
+| -------- | ----------------- | ----------------------------------------------------------------------------------------- | --------------------------- | ------- |
+| Yes      | `source`          | The directory to sync.                                                                    | `dist`                      | –       |
+| Yes      | `bucket`          | Name of the S3 bucket to sync to.                                                         | `${{ secrets.AWS_BUCKET }}` | –       |
+| No       | `distribution-id` | The CloudFront distribution ID. When set, the distribution is invalidated after the sync. | `E1234567890ABC`            | –       |
 
 ### PHP
 
@@ -246,17 +270,22 @@ Sync a directory to an S3 bucket. Must be run after [aws-setup].
 
 ##### Inputs
 
-| Required | Name            | Description                                    | Example        | Default                     |
-| -------- | --------------- | ---------------------------------------------- | -------------- | --------------------------- |
-| No       | `command`       | The command to run                             | `update`       | `install`                   |
-| No       | `composer-args` | Additional flags to pass to `composer install` | `--no-scripts` | `--no-scripts --no-plugins` |
-| No       | `php-version`   | The PHP version to use                         | `8.0`          | `7.2`                       |
+| Required | Name            | Description                                     | Example        | Default   |
+| -------- | --------------- | ----------------------------------------------- | -------------- | --------- |
+| No       | `command`       | The command to run                              | `update`       | `install` |
+| No       | `composer-args` | Arguments to pass to Composer. Multiline string | `--no-scripts` | –         |
+| No       | `flags`         | Deprecated. Use `composer-args`                 | `--no-scripts` | –         |
+| No       | `php-version`   | The PHP version to use                          | `8.0`          | `7.2`     |
 
-#### Outputs
+The action always passes `--no-interaction`, `--no-plugins`, `--no-progress`, `--no-scripts` and
+`--optimize-autoloader` to Composer.
 
-| Name    | Description                                                                           | Example                                    |
-| ------- | ------------------------------------------------------------------------------------- | ------------------------------------------ |
-| `image` | The image name that was used to install dependencies. Can be used in subsequent jobs. | `ghcr.io/myparcelnl/php-xd:7.4-cli-alpine` |
+##### Outputs
+
+| Name       | Description                                                                           | Example                         |
+| ---------- | ------------------------------------------------------------------------------------- | ------------------------------- |
+| `image`    | The image name that was used to install dependencies. Can be used in subsequent jobs. | `ghcr.io/myparcelnl/php-xd:7.4` |
+| `env-file` | The filename of the env file that was created.                                        | `.env-123-1700000000.local.tmp` |
 
 #### composer-update
 
@@ -296,11 +325,11 @@ Run [Behat](https://docs.behat.org/en/latest/) through composer.
 
 | Required | Name          | Description                                                | Example             | Default |
 | -------- | ------------- | ---------------------------------------------------------- | ------------------- | ------- |
-| No       | `image`       | PHP Docker image to use                                    | `8.1`               | `7.4`   |
-| No       | `php-version` | PHP version to use. If image is set, this will be ignored. | `php:8.1`           | –       |
-| No       | `flags`       | Additional flags to pass to Behat                          | `--no-paths`        | –       |
+| No       | `image`       | PHP Docker image to use                                    | `php:8.1`           | –       |
+| No       | `php-version` | PHP version to use. If image is set, this will be ignored. | `8.1`               | `7.4`   |
 | No       | `php-args`    | Arguments to pass to PHP. Should be a multiline string.    | `-dmemory_limit=2G` | –       |
 | No       | `behat-args`  | Arguments to pass to Behat. Should be a multiline string.  | `--tags=@api`       | –       |
+| No       | `args`        | Deprecated. Use `behat-args`.                              | `--tags=@api`       | –       |
 
 #### composer-pest
 
@@ -315,10 +344,11 @@ Run [Pest](https://pestphp.com/) through composer.
 
 | Required | Name          | Description                                                | Example            | Default |
 | -------- | ------------- | ---------------------------------------------------------- | ------------------ | ------- |
-| No       | `image`       | PHP Docker image to use                                    | `8.1`              | `7.4`   |
-| No       | `php-version` | PHP version to use. If image is set, this will be ignored. | `php:8.1`          | –       |
+| No       | `image`       | PHP Docker image to use                                    | `php:8.1`          | –       |
+| No       | `php-version` | PHP version to use. If image is set, this will be ignored. | `8.1`              | `7.4`   |
 | No       | `php-args`    | Arguments to pass to PHP. Should be a multiline string.    | `-dpcov.enabled=0` | –       |
 | No       | `pest-args`   | Arguments to pass to Pest. Should be a multiline string.   | `--retry`          | –       |
+| No       | `args`        | Deprecated. Use `pest-args`.                               | `--retry`          | –       |
 
 #### composer-phpstan
 
@@ -341,6 +371,19 @@ Run [PHPStan](https://phpstan.org/) through composer.
 | No       | `php-version`  | PHP version to use. If image is set, this will be ignored.  | `8.1`                          | `7.4`                          |
 | No       | `php-args`     | Arguments to pass to PHP. Should be a multiline string.     | `-dpcov.enabled=0`             | –                              |
 | No       | `phpstan-args` | Arguments to pass to PHPStan. Should be a multiline string. | `--level=7`                    | –                              |
+
+#### composer-create-env-file
+
+[Source](composer-create-env-file/action.yml)
+
+Create an env file with the `COMPOSER_*` environment variables, for use with `docker run --env-file`. The other
+`composer-*` actions use it.
+
+##### Outputs
+
+| Name       | Description                           | Example                         |
+| ---------- | ------------------------------------- | ------------------------------- |
+| `filename` | The filename of the created env file. | `.env-123-1700000000.local.tmp` |
 
 ### Testing
 
@@ -388,7 +431,7 @@ The following inputs are copied from the [codecov/codecov-action] action:
 
 #### codecov-test-results
 
-[Source](codecov-coverage/action.yml)
+[Source](codecov-test-results/action.yml)
 
 Replacement for [codecov/codecov-action] with `report_type: test_results` that supports glob input in `files`.
 
@@ -427,6 +470,39 @@ The following inputs are copied from the [codecov/codecov-action] action:
 - `version`
 - `working-directory`
 
+#### collect-test-results
+
+[Source](collect-test-results/action.yml)
+
+Collect the coverage files and JUnit files of the packages of a pnpm workspace in one directory each, so that you can
+upload them with [codecov-coverage](#codecov-coverage) and [codecov-test-results](#codecov-test-results). Only pnpm
+workspaces are supported.
+
+##### Example
+
+```yaml
+- uses: myparcelnl/actions/collect-test-results@v6
+
+- uses: myparcelnl/actions/codecov-coverage@v6
+  with:
+    token: ${{ secrets.CODECOV_TOKEN }}
+    files: coverage/*.xml
+
+- uses: myparcelnl/actions/codecov-test-results@v6
+  with:
+    token: ${{ secrets.CODECOV_TOKEN }}
+    files: junit/*.xml
+```
+
+##### Inputs
+
+| Required | Name            | Description                                   | Example             | Default               |
+| -------- | --------------- | --------------------------------------------- | ------------------- | --------------------- |
+| No       | `coverage-file` | The coverage file in each package.            | `coverage/lcov.xml` | `coverage/clover.xml` |
+| No       | `junit-file`    | The JUnit file in each package.               | `reports/junit.xml` | `junit.xml`           |
+| No       | `coverage-dir`  | The directory to store the coverage files in. | `all-coverage`      | `coverage`            |
+| No       | `junit-dir`     | The directory to store the JUnit files in.    | `all-junit`         | `junit`               |
+
 ### Docker
 
 #### build-docker-image
@@ -440,11 +516,10 @@ Builds a docker image from a Dockerfile. Build results are cached between jobs u
 | Required | Name                | Description                        | Example                               | Default                    |
 | -------- | ------------------- | ---------------------------------- | ------------------------------------- | -------------------------- |
 | No       | `image`             | Image name                         | `my-name/my-image`                    | `${{ github.repository }}` |
-| No       | `dockerfile`        | Path to dockerfile                 | `./docker/prod.Dockerfile`            | `Dockerfile`               |
 | No       | `context`           | Directory to build from            | `./docker`                            | `.`                        |
 | No       | `target`            | Target stage to build              | `prod`                                | –                          |
 | No       | `registry`          | Packages registry to use           | `docker.io`                           | `ghcr.io`                  |
-| No       | `registry-username` | Username to log into registry with | `${{ secrets.DOCKER_REGISTRY_USER }}` | `${{ github.actor }}`      |
+| No       | `registry-user`     | Username to log into registry with | `${{ secrets.DOCKER_REGISTRY_USER }}` | `${{ github.actor }}`      |
 | Yes      | `registry-password` | Password to log into registry with | `${{ secrets.DOCKER_REGISTRY_PASS }}` | –                          |
 
 ##### Outputs
@@ -462,7 +537,7 @@ Also outputs `version`, `tags`, `labels`, `annotations`, `json` from [docker/met
   id: docker
   with:
     image: myparcelnl/php-sdk
-    registry-username: ${{ github.actor }}
+    registry-user: ${{ github.actor }}
     registry-password: ${{ secrets.GITHUB_TOKEN }}
 
 - run: docker run ${{ steps.docker.outputs.tagged-image }}
@@ -478,10 +553,10 @@ was input to provide an easy way to not have to repeat the image name in the res
 
 ##### Inputs
 
-| Required | Name              | Description                 | Example            | Default           |
-| -------- | ----------------- | --------------------------- | ------------------ | ----------------- |
-| Yes      | `image`           | Image name                  | `my-name/my-image` | –                 |
-| No       | `cache-directory` | Directory to store cache in | `/path/to/cache`   | `~/.docker-cache` |
+| Required | Name              | Description                 | Example            | Default             |
+| -------- | ----------------- | --------------------------- | ------------------ | ------------------- |
+| Yes      | `image`           | Image name                  | `my-name/my-image` | –                   |
+| No       | `cache-directory` | Directory to store cache in | `/path/to/cache`   | `/tmp/cache/docker` |
 
 ##### Outputs
 
@@ -604,37 +679,6 @@ This can be used to check if a new release needs to be done, for example.
 | ---------- | ------------------------------------------ | ----------------- |
 | `has-refs` | Whether there are refs between ref A and B | `true` or `false` |
 
-#### setup-git-credentials
-
-[Source](setup-git-credentials/action.yml)
-
-Set up git credentials and authenticate as a [GitHub app].
-
-##### Example
-
-```yaml
-- uses: myparcelnl/actions/setup-git-credentials@v6
-  with:
-    app-id: ${{ secrets.GITHUB_APP_ID }}
-    private-key: ${{ secrets.GITHUB_APP_PRIVATE_KEY }}
-```
-
-##### Inputs
-
-| Required | Name          | Description                 | Example                          | Default |
-| -------- | ------------- | --------------------------- | -------------------------------- | ------- |
-| true     | `app-id`      | The app ID of the app.      | `${{ secrets.APP_ID }}`          | –       |
-| true     | `private-key` | The private key of the app. | `${{ secrets.APP_PRIVATE_KEY }}` | –       |
-
-##### Outputs
-
-| Name        | Description                  | Example                                |
-| ----------- | ---------------------------- | -------------------------------------- |
-| `name`      | The name of the app.         | `my-app`                               |
-| `token`     | The GitHub token of the app. | `ghp_1234567890`                       |
-| `git-name`  | The name to use with git.    | `my-app[bot]`                          |
-| `git-email` | The email to use with git.   | `my-app[bot]@users.noreply.github.com` |
-
 #### rebase
 
 [Source](rebase/action.yml)
@@ -675,10 +719,10 @@ GitHub actions.
 
 ##### Inputs
 
-| Required | Name    | Description               | Example | Default |
-| -------- | ------- | ------------------------- | ------- | ------- |
-| No       | `minor` | Update the major version. | `true`  | `true`  |
-| No       | `major` | Update the minor version. | `true`  | `false` |
+| Required | Name    | Description                                       | Example | Default |
+| -------- | ------- | ------------------------------------------------- | ------- | ------- |
+| No       | `major` | Update the major version tag, for example `v2`.   | `false` | `true`  |
+| No       | `minor` | Update the minor version tag, for example `v2.3`. | `true`  | `false` |
 
 ##### Example
 
@@ -740,7 +784,6 @@ Find an artifact in a repository. Returns the ID of the artifact if it exists.
   id: artifact
   with:
     artifact-name: my-artifact
-    repository: myparcelnl/actions
     per-page: 10
     max-age: 12 # hours
 ```
@@ -749,12 +792,11 @@ Find an artifact in a repository. Returns the ID of the artifact if it exists.
 
 This action uses the [App inputs](#app-inputs), as well as the following:
 
-| Required | Name            | Description                                  | Example              | Default                    |
-| -------- | --------------- | -------------------------------------------- | -------------------- | -------------------------- |
-| Yes      | `artifact-name` | The name of the artifact to check for.       | `my-artifact`        | –                          |
-| No       | `repository`    | The repository to check for the artifact in. | `myparcelnl/actions` | `${{ github.repository }}` |
-| No       | `per-page`      | The number of artifacts to fetch per page.   | `20`                 | `20`                       |
-| No       | `max-age`       | The maximum age of the artifact in hours.    | `24`                 | `24`                       |
+| Required | Name            | Description                                | Example       | Default |
+| -------- | --------------- | ------------------------------------------ | ------------- | ------- |
+| Yes      | `artifact-name` | The name of the artifact to check for.     | `my-artifact` | –       |
+| No       | `per-page`      | The number of artifacts to fetch per page. | `20`          | `20`    |
+| No       | `max-age`       | The maximum age of the artifact in hours.  | `24`          | `24`    |
 
 ##### Outputs
 
@@ -778,7 +820,7 @@ Meant for use within other actions, because obviously you could just use the `to
 - uses: myparcelnl/actions/get-github-token@v6
   id: passed-token
   with:
-    github-token: ${{ secrets.GITHUB_TOKEN }}
+    token: ${{ secrets.GITHUB_TOKEN }}
 
 - uses: myparcelnl/actions/get-github-token@v6
   id: generated-token
@@ -793,7 +835,14 @@ Meant for use within other actions, because obviously you could just use the `to
 
 ##### Inputs
 
-This action uses the [App inputs](#app-inputs).
+This action uses the [App inputs](#app-inputs), as well as the following:
+
+| Required | Name                | Description                                              | Example                  | Default                                         |
+| -------- | ------------------- | -------------------------------------------------------- | ------------------------ | ----------------------------------------------- |
+| No       | `owner`             | The owner of the GitHub App installation.                | `myparcelnl`             | The owner of the current repository             |
+| No       | `repositories`      | The repositories to install the GitHub App on.           | `pdk,js-pdk`             | The current repository, when `owner` is not set |
+| No       | `skip-token-revoke` | When truthy, the token is not revoked when the job ends. | `true`                   | `false`                                         |
+| No       | `github-api-url`    | The URL of the GitHub REST API.                          | `https://api.github.com` | `${{ github.api_url }}`                         |
 
 ##### Outputs
 
@@ -1006,9 +1055,10 @@ Label a pull request based on the review state. For use with the `pull_request_r
 
 1. Gets the amount of reviews needed.
 
-- Uses `inputs.reviews-required` if passed.
-- If this input does not exist, the action will get the data via branch protections. You'll need an app or access
-  token with the `read settings` permission for this.
+- Uses `inputs.required-approvals` if passed.
+- If this input is not passed, the action gets the number from the branch protection or the rulesets of the base
+  branch, as `inputs.protection-type` says. For `branch-protection`, you need an app or access token with the
+  `Administration` read permission.
 
 2. Calculates whether the PR is approved or changes are requested.
 3. Labels the PR accordingly, removing labels that are no longer relevant.
@@ -1033,20 +1083,22 @@ Label a pull request based on the review state. For use with the `pull_request_r
 
     label-approved: 'yay' # The label to add when the PR is approved.
     label-changes-requested: 'nay' # The label to add when changes are requested.
-    required-approvals: 2 # The number of reviews required to merge the PR. Should be passed only if you don't have an access token or app with the read settings permission.
-    branch-protections: 'rulesets' # Whether to use branch protection or rulesets to determine the number of required reviews.
+    required-approvals: 2 # The number of reviews required to merge the PR. Should be passed only if you don't have an access token or app with the `Administration` read permission.
+    protection-type: 'rulesets' # Whether to use branch protection or rulesets to determine the number of required reviews.
 ```
 
 ##### Inputs
 
 This action uses the [App inputs](#app-inputs), as well as the following:
 
-| Required | Name                      | Description                                                                                                                               | Example          | Default             |
-| -------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------- | ------------------- |
-| false    | `required-approvals`      | The number of reviews required to merge the PR. Can be passed if you don't have an access token or app with the read settings permission. | `2`              | –                   |
-| false    | `label-approved`          | The label to add when the PR is approved.                                                                                                 | `ready to merge` | `approved`          |
-| false    | `label-changes-requested` | The label to add when changes are requested.                                                                                              | `needs work`     | `changes requested` |
-| false    | `branch-protection`       | Whether to use branch protection or rulesets to determine the number of required reviews.                                                 | `rulesets`       | `branch-protection` |
+| Required | Name                      | Description                                                                                                                                       | Example          | Default             |
+| -------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- | ------------------- |
+| false    | `required-approvals`      | The number of reviews required to merge the PR. Can be passed if you don't have an access token or app with the `Administration` read permission. | `2`              | –                   |
+| false    | `label-approved`          | The label to add when the PR is approved.                                                                                                         | `ready to merge` | `approved`          |
+| false    | `label-changes-requested` | The label to add when changes are requested.                                                                                                      | `needs work`     | `changes requested` |
+| false    | `protection-type`         | Whether to use `branch-protection` or `rulesets` to determine the number of required reviews.                                                     | `rulesets`       | `branch-protection` |
+| false    | `ignore-bots`             | Ignore reviews from bot accounts, such as Copilot, when counting approvals.                                                                       | `false`          | `true`              |
+| false    | `ignore-reviewers`        | Comma-separated list of reviewer logins to ignore when counting approvals.                                                                        | `octocat,hubot`  | –                   |
 
 #### pr-post-artifacts
 
@@ -1206,9 +1258,9 @@ This action uses the [App inputs](#app-inputs), as well as the following:
 | Required | Name     | Description                            | Example         | Default |
 | -------- | -------- | -------------------------------------- | --------------- | ------- |
 | true     | `label`  | The label to toggle.                   | `failing tests` | –       |
-| true     | `toggle` | Whether to toggle the label on or off. | `true`          | `auto`  |
+| false    | `toggle` | Whether to toggle the label on or off. | `true`          | `auto`  |
 
-#### update-comment
+#### create-or-update-comment
 
 [Source](create-or-update-comment/action.yml)
 
@@ -1257,12 +1309,18 @@ Save and restore the [Nx](https://nx.dev/) cache.
 
 1. Runs [actions/cache] and caches `./.nx/cache` (default)
 
-#### Inputs
+##### Inputs
 
-| Required | Name              | Description                        | Example              | Default     |
-| -------- | ----------------- | ---------------------------------- | -------------------- | ----------- |
-| No       | `cache-directory` | The nx cache directory             | `./path/to/nx/cache` | `.nx/cache` |
-| No       | `max-cache-size`  | Maximum size of the nx cache in KB | `4096`               | `8192`      |
+| Required | Name             | Description                        | Example              | Default     |
+| -------- | ---------------- | ---------------------------------- | -------------------- | ----------- |
+| No       | `cache-dir`      | The nx cache directory             | `./path/to/nx/cache` | `.nx/cache` |
+| No       | `max-cache-size` | Maximum size of the nx cache in KB | `4096`               | `8192`      |
+
+##### Outputs
+
+| Name        | Description                                           | Example |
+| ----------- | ----------------------------------------------------- | ------- |
+| `cache-hit` | Whether an exact match was found for the primary key. | `true`  |
 
 #### nx-run
 
@@ -1287,16 +1345,16 @@ Run `nx run` with the provided arguments.
 
 ##### Inputs
 
-| Required | Name              | Description                          | Example              | Default     |
-| -------- | ----------------- | ------------------------------------ | -------------------- | ----------- |
-| Yes      | `target`          | The target to run.                   | `my-project:build`   | -           |
-| No       | `prefix`          | The prefix to use with `nx`.         | `pnpm`               | `pnpm exec` |
-| No       | `args`            | Arguments to pass to the command.    | `--runner=cloud`     | -           |
-| No       | `cache-directory` | The nx cache directory               | `./path/to/nx/cache` | `.nx/cache` |
-| No       | `max-cache-size`  | Maximum size of the nx cache in KB   | `4096`               | `8192`      |
-| No       | `cloud`           | Whether this will run using nx cloud | `true`               | `false`     |
-| No       | `command`         | The command to run                   | `run-many`           | `run`       |
-| No       | `runner`          | The runner to use                    | `cloud`              | -           |
+| Required | Name             | Description                          | Example              | Default     |
+| -------- | ---------------- | ------------------------------------ | -------------------- | ----------- |
+| Yes      | `target`         | The target to run.                   | `my-project:build`   | -           |
+| No       | `prefix`         | The prefix to use with `nx`.         | `pnpm`               | `pnpm exec` |
+| No       | `args`           | Arguments to pass to the command.    | `--runner=cloud`     | -           |
+| No       | `cache-dir`      | The nx cache directory               | `./path/to/nx/cache` | `.nx/cache` |
+| No       | `max-cache-size` | Maximum size of the nx cache in KB   | `4096`               | `8192`      |
+| No       | `cloud`          | Whether this will run using nx cloud | `true`               | `false`     |
+| No       | `command`        | The command to run                   | `run-many`           | `run`       |
+| No       | `runner`         | The runner to use                    | `cloud`              | -           |
 
 #### nx-run-many
 
@@ -1321,21 +1379,255 @@ Run `nx run-many` with the provided arguments.
 
 ##### Inputs
 
-| Required | Name              | Description                           | Example                | Default     |
-| -------- | ----------------- | ------------------------------------- | ---------------------- | ----------- |
-| Yes      | `target`          | The target to run.                    | `build`                | -           |
-| No       | `prefix`          | The prefix to use with `nx`.          | `pnpm`                 | `pnpm exec` |
-| No       | `args`            | Arguments to pass to the command.     | `--all --runner=cloud` | -           |
-| No       | `cache-directory` | The nx cache directory                | `./path/to/nx/cache`   | `.nx/cache` |
-| No       | `max-cache-size`  | Maximum size of the nx cache in KB    | `4096`                 | `8192`      |
-| No       | `cloud`           | Whether this will run using nx cloud  | `true`                 | `false`     |
-| No       | `command`         | The command to run                    | `run-many`             | `run`       |
-| No       | `runner`          | The runner to use                     | `cloud`                | -           |
-| No       | `parallel`        | How many commands can run in parallel | `1`                    | -           |
+| Required | Name             | Description                           | Example                | Default     |
+| -------- | ---------------- | ------------------------------------- | ---------------------- | ----------- |
+| Yes      | `target`         | The target to run.                    | `build`                | -           |
+| No       | `prefix`         | The prefix to use with `nx`.          | `pnpm`                 | `pnpm exec` |
+| No       | `args`           | Arguments to pass to the command.     | `--all --runner=cloud` | -           |
+| No       | `cache-dir`      | The nx cache directory                | `./path/to/nx/cache`   | `.nx/cache` |
+| No       | `max-cache-size` | Maximum size of the nx cache in KB    | `4096`                 | `8192`      |
+| No       | `cloud`          | Whether this will run using nx cloud  | `true`                 | `false`     |
+| No       | `runner`         | The runner to use                     | `cloud`                | -           |
+| No       | `parallel`       | How many commands can run in parallel | `1`                    | -           |
+
+### PDK
+
+These actions build and release a plugin that uses the MyParcel PDK (plugin development kit).
+
+#### pdk-setup
+
+[Source](pdk-setup/action.yml)
+
+Runs [pdk-setup-backend](#pdk-setup-backend) and [pdk-setup-frontend](#pdk-setup-frontend).
+
+##### Inputs
+
+| Required | Name               | Description                                       | Example  | Default   |
+| -------- | ------------------ | ------------------------------------------------- | -------- | --------- |
+| No       | `php-version`      | PHP version to use.                               | `8.1`    | `7.4`     |
+| No       | `composer-command` | The Composer command to run.                      | `update` | `install` |
+| No       | `composer-dev`     | Whether to install the Composer dev dependencies. | `false`  | `true`    |
+
+##### Outputs
+
+| Name       | Description                                                       | Example                         |
+| ---------- | ----------------------------------------------------------------- | ------------------------------- |
+| `image`    | The image name that was used to set up the Composer dependencies. | `ghcr.io/myparcelnl/php-xd:7.4` |
+| `env-file` | The filename of the env file that was created.                    | `.env-123-1700000000.local.tmp` |
+
+#### pdk-setup-backend
+
+[Source](pdk-setup-backend/action.yml)
+
+Installs the Composer dependencies with [composer-install](#composer-install), without Composer plugins and scripts.
+
+##### Inputs
+
+The same inputs as [pdk-setup](#pdk-setup).
+
+##### Outputs
+
+The same outputs as [pdk-setup](#pdk-setup).
+
+#### pdk-setup-frontend
+
+[Source](pdk-setup-frontend/action.yml)
+
+Sets up pnpm, installs the dependencies from `pnpm-lock.yaml` (required), restores the [Nx](https://nx.dev/) cache when
+Nx is installed, and runs `pdk-builder translations`.
+
+#### pdk-cache
+
+[Source](pdk-cache/action.yml)
+
+Caches the PHP data that the PDK app builder generates: PHP Scoper, the scoped source files and the scoped vendor files.
+
+##### Inputs
+
+| Required | Name                 | Description                                                                | Example          | Default                                                                |
+| -------- | -------------------- | -------------------------------------------------------------------------- | ---------------- | ---------------------------------------------------------------------- |
+| Yes      | `source-files`       | Glob patterns of the files that the source cache key is made from.         | `src/**/*.php`   | –                                                                      |
+| No       | `vendor-files`       | Glob patterns of the files that the vendor cache key is made from.         | `composer.json`  | `composer.json`, `composer.lock`, `scoper.inc.php`, `scoper.*.inc.php` |
+| No       | `vendor-key`         | Extra string for the vendor cache key, for example the Composer arguments. | `install-no-dev` | –                                                                      |
+| No       | `php-version`        | PHP version that is used.                                                  | `8.1`            | `7.4`                                                                  |
+| No       | `php-scoper-version` | PHP Scoper version.                                                        | `^0.18.0`        | `^0.18.0`                                                              |
+
+#### pdk-builder
+
+[Source](pdk-builder/action.yml)
+
+Runs a command of `pdk-builder` (`@myparcel-dev/pdk-app-builder`) with `pnpm exec`. The package must be installed in
+the project. When you pass `image`, the action passes a Docker command for that image to the builder.
+
+##### Example
+
+```yaml
+- uses: myparcelnl/actions/pdk-builder@v6
+  with:
+    command: translations
+```
+
+##### Inputs
+
+| Required | Name       | Description                                                                      | Example                         | Default |
+| -------- | ---------- | -------------------------------------------------------------------------------- | ------------------------------- | ------- |
+| Yes      | `command`  | The command to run.                                                              | `translations`                  | –       |
+| No       | `image`    | PHP Docker image to use.                                                         | `ghcr.io/myparcelnl/php-xd:7.4` | –       |
+| No       | `args`     | Additional arguments for the command. Should be a multiline string.              | `--version=1.0.0`               | –       |
+| No       | `env-file` | The filename of the env file to use. Created when not passed and `image` is set. | `.env`                          | –       |
+
+#### pdk-create-docker-command
+
+[Source](pdk-create-docker-command/action.yml)
+
+Creates the `docker run` command that [pdk-builder](#pdk-builder) uses. The output is empty when `image` is not set.
+
+##### Inputs
+
+| Required | Name       | Description              | Example                         | Default |
+| -------- | ---------- | ------------------------ | ------------------------------- | ------- |
+| Yes      | `env-file` | The env file to use.     | `.env-123.local.tmp`            | –       |
+| No       | `image`    | PHP Docker image to use. | `ghcr.io/myparcelnl/php-xd:7.4` | –       |
+
+##### Outputs
+
+| Name             | Description                                       | Example |
+| ---------------- | ------------------------------------------------- | ------- |
+| `docker-command` | The docker command to use with the `pdk-builder`. | –       |
+
+#### pdk-release
+
+[Source](pdk-release/action.yml)
+
+Runs [pdk-builder](#pdk-builder) and uploads the `dist/` directory as the artifact `release-<version>`. The package
+must have been built.
+
+##### Inputs
+
+| Required | Name      | Description              | Example                         | Default   |
+| -------- | --------- | ------------------------ | ------------------------------- | --------- |
+| Yes      | `version` | Version to release.      | `1.2.3`                         | –         |
+| Yes      | `image`   | PHP Docker image to use. | `ghcr.io/myparcelnl/php-xd:7.4` | –         |
+| No       | `command` | The command to run.      | `prerelease`                    | `release` |
+
+#### pdk-semantic-release
+
+[Source](pdk-semantic-release/action.yml)
+
+Runs [semantic-release](#semantic-release) for a plugin that uses the PDK. The release config must have the app builder
+release step. The action authenticates as a GitHub app and sets up the backend, the frontend and the cache first.
+
+##### Example
+
+```yaml
+- uses: myparcelnl/actions/pdk-semantic-release@v6
+  with:
+    app-id: ${{ secrets.APP_ID }}
+    private-key: ${{ secrets.APP_PRIVATE_KEY }}
+    source-files: |
+      src/**/*
+      config/**/*
+      scoper.inc.php
+```
+
+##### Inputs
+
+| Required | Name                 | Description                                                        | Example                          | Default                                                                |
+| -------- | -------------------- | ------------------------------------------------------------------ | -------------------------------- | ---------------------------------------------------------------------- |
+| Yes      | `app-id`             | The app ID of the app.                                             | `${{ secrets.APP_ID }}`          | –                                                                      |
+| Yes      | `private-key`        | The private key of the app.                                        | `${{ secrets.APP_PRIVATE_KEY }}` | –                                                                      |
+| Yes      | `source-files`       | Glob patterns of the files that the source cache key is made from. | `src/**/*.php`                   | –                                                                      |
+| No       | `vendor-files`       | Glob patterns of the files that the vendor cache key is made from. | `composer.json`                  | `composer.json`, `composer.lock`, `scoper.inc.php`, `scoper.*.inc.php` |
+| No       | `php-version`        | PHP version that is used.                                          | `8.1`                            | `7.4`                                                                  |
+| No       | `php-scoper-version` | PHP Scoper version.                                                | `^0.18.0`                        | `^0.18.0`                                                              |
+
+##### Outputs
+
+| Name       | Description                    | Example |
+| ---------- | ------------------------------ | ------- |
+| `released` | Whether a release was made.    | `true`  |
+| `version`  | The version that was released. | –       |
+
+#### pdk-prerelease
+
+[Source](pdk-prerelease/action.yml)
+
+Creates prerelease artifacts for a plugin that uses the PDK. Works with the `pull_request`, `push`, `workflow_dispatch`
+and `repository_dispatch` events. The `mode` input defaults to the name of the event.
+
+##### Example
+
+```yaml
+- uses: myparcelnl/actions/pdk-prerelease@v6
+  with:
+    app-id: ${{ secrets.APP_ID }}
+    private-key: ${{ secrets.APP_PRIVATE_KEY }}
+    pr-number: ${{ github.event.pull_request.number }}
+    source-files: |
+      src/**/*
+      config/**/*
+      scoper.inc.php
+```
+
+##### Inputs
+
+| Required | Name                 | Description                                                                                                                                                                              | Example                          | Default                                                                            |
+| -------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | ---------------------------------------------------------------------------------- |
+| Yes      | `app-id`             | Not used: the action does not read it.                                                                                                                                                   | `${{ secrets.APP_ID }}`          | –                                                                                  |
+| Yes      | `private-key`        | Not used: the action does not read it.                                                                                                                                                   | `${{ secrets.APP_PRIVATE_KEY }}` | –                                                                                  |
+| Yes      | `source-files`       | Glob patterns of the files that the source cache key is made from.                                                                                                                       | `src/**/*.php`                   | –                                                                                  |
+| No       | `ref`                | The ref to check out.                                                                                                                                                                    | `main`                           | `${{ github.event.client_payload.ref \|\| github.ref }}`                           |
+| No       | `pr-number`          | Pull request number. Needed when `mode` is `pull_request`. On a `pull_request` event, pass `${{ github.event.pull_request.number }}`: the default is only set for `repository_dispatch`. | `123`                            | `${{ github.event.client_payload.pull_request.number }}`                           |
+| No       | `mode`               | The mode to run in: `pull_request`, `push`, `workflow_dispatch` or `repository_dispatch`.                                                                                                | `push`                           | `${{ github.event_name }}`                                                         |
+| No       | `vendor-files`       | Glob patterns of the files that the vendor cache key is made from.                                                                                                                       | `**/composer.json`               | `**/composer.json`, `**/composer.lock`, `**/scoper.inc.php`, `**/scoper.*.inc.php` |
+| No       | `php-version`        | PHP version that is used.                                                                                                                                                                | `8.1`                            | `7.4`                                                                              |
+| No       | `php-scoper-version` | PHP Scoper version.                                                                                                                                                                      | `^0.18.0`                        | `^0.18.0`                                                                          |
+
+##### Outputs
+
+| Name      | Description                    | Example |
+| --------- | ------------------------------ | ------- |
+| `version` | The version that was released. | –       |
+
+#### pdk-custom-build
+
+[Source](pdk-custom-build/action.yml)
+
+Creates a build of a plugin with a specific ref of [`myparcelnl/pdk`](https://github.com/myparcelnl/pdk) and of
+[`myparcelnl/js-pdk`](https://github.com/myparcelnl/js-pdk), and uploads it as a release artifact. With a ref
+of `main`, the project keeps its own version of the JS PDK, and Composer installs the newest version of the PHP PDK that
+`composer.json` allows. The action writes a summary of the build.
+
+##### Example
+
+```yaml
+- uses: actions/checkout@v7
+
+- uses: myparcelnl/actions/pdk-custom-build@v6
+  with:
+    php-pdk-ref: feat/my-feature
+    source-files: |
+      src/**/*
+      config/**/*
+      scoper.inc.php
+```
+
+##### Inputs
+
+| Required | Name                 | Description                                                        | Example           | Default                                                                |
+| -------- | -------------------- | ------------------------------------------------------------------ | ----------------- | ---------------------------------------------------------------------- |
+| Yes      | `source-files`       | Glob patterns of the files that the source cache key is made from. | `src/**/*.php`    | –                                                                      |
+| No       | `php-pdk-ref`        | Ref of `myparcelnl/pdk` to use.                                    | `feat/my-feature` | `main`                                                                 |
+| No       | `js-pdk-ref`         | Ref of `myparcelnl/js-pdk` to use.                                 | `feat/my-feature` | `main`                                                                 |
+| No       | `vendor-files`       | Glob patterns of the files that the vendor cache key is made from. | `composer.json`   | `composer.json`, `composer.lock`, `scoper.inc.php`, `scoper.*.inc.php` |
+| No       | `php-version`        | PHP version that is used.                                          | `8.1`             | `7.4`                                                                  |
+| No       | `php-scoper-version` | PHP Scoper version.                                                | `^0.18.0`         | `^0.18.0`                                                              |
 
 ### Miscellaneous
 
 #### bun-install
+
+[Source](bun-install/action.yml)
 
 Setup [Bun](https://bun.sh) and install dependencies.
 
@@ -1362,7 +1654,7 @@ Setup [Bun](https://bun.sh) and install dependencies.
 
 [Source](bundlewatch/action.yml)
 
-Run [BundleWatch] to check the size of your bundles. You will need to provide a [BundleWatch token] and a configuration.
+Run [BundleWatch] to check the size of your bundles. You will need to provide a BundleWatch token and a configuration.
 If you don't pass the `config` input, it will look for the `bundlewatch` key in your `package.json`.
 Add `bundlewatch` to the `devDependencies` of your project. The action runs it with `pnpm exec`.
 
@@ -1411,14 +1703,14 @@ Create cache keys for use with [actions/cache].
 | Required | Name           | Description                                              | Example    | Default |
 | -------- | -------------- | -------------------------------------------------------- | ---------- | ------- |
 | Yes      | `key`          | The base key for the cache                               | `composer` | –       |
-| No       | `input`        | Input list to use for generating the cache key           | `7.4`      | `''`    |
+| No       | `input`        | Input list to use for generating the cache key           | `7.4`      | –       |
 | No       | `restore-keys` | Number of restore keys. Set to 0 to disable restore keys | `2`        | `auto`  |
 
 ##### Outputs
 
 | Name           | Description                | Example                                   |
 | -------------- | -------------------------- | ----------------------------------------- |
-| `cache-key`    | The generated cache key    | `composer-7.4-1234567890-bla`             |
+| `key`          | The generated cache key    | `composer-7.4-1234567890-bla`             |
 | `restore-keys` | The generated restore keys | `composer-7.4-1234567890-\ncomposer-7.4-` |
 
 #### deprecated
@@ -1492,14 +1784,14 @@ Format a string. Input should be a string separated by the `input-separator`. If
 
 ##### Inputs
 
-| Required | Name               | Description                                                                     | Example     | Default |
-| -------- | ------------------ | ------------------------------------------------------------------------------- | ----------- | ------- |
-| Yes      | `string`           | The string to format. Can be empty or multiple lines.                           | `my string` | –       |
-| No       | `input-separator`  | The separator to use when splitting input to multiple lines.                    | `' '`       | `'\n'`  |
-| No       | `output-separator` | The separator to use for the generated output string.                           | `','`       | `' '`   |
-| No       | `deduplicate`      | Whether to deduplicate the lines before joining. Always done if mode is "args". | `true`      | `false` |
-| No       | `sort`             | Whether to sort the lines before joining.                                       | `true`      | `false` |
-| No       | `mode`             | The mode to use for formatting. Set to "args" to deduplicate key-value pairs.   | `args`      | –       |
+| Required | Name               | Description                                                                     | Example     | Default   |
+| -------- | ------------------ | ------------------------------------------------------------------------------- | ----------- | --------- |
+| Yes      | `string`           | The string to format. Can be empty or multiple lines.                           | `my string` | –         |
+| No       | `input-separator`  | The separator to use when splitting input to multiple lines.                    | `' '`       | `'\n'`    |
+| No       | `output-separator` | The separator to use for the generated output string.                           | `','`       | `' '`     |
+| No       | `deduplicate`      | Whether to deduplicate the lines before joining. Always done if mode is "args". | `true`      | `false`   |
+| No       | `sort`             | Whether to sort the lines before joining.                                       | `true`      | `false`   |
+| No       | `mode`             | The mode to use for formatting. Set to "args" to deduplicate key-value pairs.   | `args`      | `default` |
 
 ##### Outputs
 
@@ -1547,6 +1839,17 @@ Hash a string. Input should be a string separated by the `input-separator`. If i
 | `hash`   | The hashed string, empty if no string was provided. | `c403c22aac54783366d90df0bbdadc1a` |
 | `string` | The string that was hashed.                         | `my string to hash'                |
 
+### Deprecated actions
+
+These actions print a deprecation warning and call their replacement. Use the replacement.
+
+| Action                   | Replacement                               |
+| ------------------------ | ----------------------------------------- |
+| `build-docker-image-reg` | [build-docker-image](#build-docker-image) |
+| `cache-nx`               | [nx-cache](#nx-cache)                     |
+| `codecov-action`         | [codecov-coverage](#codecov-coverage)     |
+| `update-coverage`        | [codecov-coverage](#codecov-coverage)     |
+
 ## App inputs
 
 Many of these actions can use either a GitHub token or a GitHub app. If you want to use a GitHub app, you can pass the `app-id` and `private-key` inputs. The app will then be used to authenticate with GitHub.
@@ -1555,20 +1858,29 @@ Many of these actions can use either a GitHub token or a GitHub app. If you want
 
 These inputs apply on top of the other inputs of the action that allows for GitHub app authentication.
 
-| Required | Name          | Description                                                                                      | Example                          | Default |
-| -------- | ------------- | ------------------------------------------------------------------------------------------------ | -------------------------------- | ------- |
-| false    | `token`       | GitHub token to use. If passed, takes precedence over the `app-id` and `app-private-key` inputs. | `${{ secrets.GITHUB_TOKEN }}`    | –       |
-| false    | `app-id`      | The app ID of the app.                                                                           | `${{ secrets.APP_ID }}`          | –       |
-| false    | `private-key` | The private key of the app.                                                                      | `${{ secrets.APP_PRIVATE_KEY }}` | –       |
+| Required | Name          | Description                                                                                  | Example                          | Default |
+| -------- | ------------- | -------------------------------------------------------------------------------------------- | -------------------------------- | ------- |
+| false    | `token`       | GitHub token to use. If passed, takes precedence over the `app-id` and `private-key` inputs. | `${{ secrets.GITHUB_TOKEN }}`    | –       |
+| false    | `app-id`      | The app ID of the app.                                                                       | `${{ secrets.APP_ID }}`          | –       |
+| false    | `private-key` | The private key of the app.                                                                  | `${{ secrets.APP_PRIVATE_KEY }}` | –       |
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before you open an issue or a pull request.
 
 [BundleWatch]: https://bundlewatch.io/
 [Codecov]: https://codecov.io
 [Github app]: https://docs.github.com/en/developers/apps
 [`myparcelnl/php-xd`]: https://github.com/myparcelnl/docker-images/pkgs/container/php-xd
+[actions/cache]: https://github.com/actions/cache
 [actions/checkout]: https://github.com/actions/checkout
 [codecov/codecov-action]: https://github.com/codecov/codecov-action
+[aws-setup]: #aws-setup
 [composer-install]: #composer-install
 [composer-update]: #composer-update
 [docker/metadata-action]: https://github.com/docker/metadata-action
+[get-github-token]: #get-github-token
+[nx-cache]: #nx-cache
 [semantic-release]: #semantic-release
+[setup-app-credentials]: #setup-app-credentials
 [setup-git-credentials]: #setup-git-credentials
