@@ -58,6 +58,16 @@ runs:
         WEBHOOK_URL: ${{ inputs.webhook-url }}
         WEBHOOK_TOKEN: ${{ inputs.webhook-token }}
       run: |
+        # GitHub does not check a required input of a composite action, and a missing secret is
+        # an empty string. Without this check, a call without a token can still succeed.
+        for name in WEBHOOK_URL WEBHOOK_TOKEN; do
+          if [ -z "${!name}" ]; then
+            input=$(printf '%s' "$name" | tr '[:upper:]_' '[:lower:]-')
+            echo "::error::The input \"$input\" is empty. Check the secret that the workflow passes to it."
+            exit 1
+          fi
+        done
+
         # The key becomes part of a pattern, so it may hold nothing else.
         if ! [[ "$PROJECT_KEY" =~ ^[A-Z][A-Z0-9]+$ ]]; then
           echo "::error::\"$PROJECT_KEY\" is not a Jira project key."
