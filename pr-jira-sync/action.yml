@@ -138,7 +138,6 @@ runs:
         done
 
         # The keys hold no spaces, so word splitting gives one argument per key.
-        # shellcheck disable=SC2086
         payload=$(jq --compact-output --null-input --arg status "$status" \
           '{issues: $ARGS.positional, status: $status}' --args $issue_keys)
 
