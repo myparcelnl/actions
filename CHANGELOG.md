@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file. See
 [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [6.3.0](https://github.com/myparcelnl/actions/compare/v6.2.5...v6.3.0) (2026-12-24)
+
+
+### :sparkles: New Features
+
+* **pr-jira-sync:** add action to sync the review status to Jira ([#188](https://github.com/myparcelnl/actions/issues/188)) ([f43b01d](https://github.com/myparcelnl/actions/commit/f43b01dcf7441f5ba7a305dfb44f62eb071d50d2)), closes [myparcelnl/shopware#49](https://github.com/myparcelnl/shopware/issues/49)
+
 ## [6.2.5](https://github.com/myparcelnl/actions/compare/v6.2.4...v6.2.5) (2026-12-24)
 
 ## [6.2.4](https://github.com/myparcelnl/actions/compare/v6.2.3...v6.2.4) (2026-12-10)
