@@ -26,10 +26,6 @@ pnpm install
 The pre-commit hook runs `lint-staged`. `lint-staged` in `package.json` lists what it does
 for each file type.
 
-`.claude/settings.json` turns on the Claude Code plugin `external-integrations-basekit` for
-MyParcel developers. Only they can read the repository that holds it. For everyone else,
-Claude Code cannot load the plugin and works without it.
-
 ## Change an action
 
 An action is a folder with an `action.yml`. Users call it as
@@ -55,5 +51,11 @@ pnpm vitest run --coverage
 ```
 
 The tests are the `*.spec.ts` files next to the source.
+
+## Using Claude
+
+`.claude/settings.json` turns on the Claude Code plugin `external-integrations-basekit` for
+MyParcel developers. Only they can read the repository that holds it. For everyone else,
+Claude Code cannot load the plugin and works without it.
 
 [conventional commit]: https://www.conventionalcommits.org/en/v1.0.0/#summary

@@ -140,7 +140,7 @@ Generate credentials for a [GitHub app].
 | Yes      | `app-id`            | The app ID of the app.                                   | `${{ secrets.APP_ID }}`          | –                                               |
 | Yes      | `private-key`       | The private key of the app.                              | `${{ secrets.APP_PRIVATE_KEY }}` | –                                               |
 | No       | `owner`             | The owner of the GitHub App installation.                | `myparcelnl`                     | The owner of the current repository             |
-| No       | `repositories`      | The repositories to install the GitHub App on.           | `actions`                        | The current repository, when `owner` is not set |
+| No       | `repositories`      | The repositories to install the GitHub App on.           | `pdk,js-pdk`                     | The current repository, when `owner` is not set |
 | No       | `skip-token-revoke` | When truthy, the token is not revoked when the job ends. | `true`                           | `false`                                         |
 | No       | `github-api-url`    | The URL of the GitHub REST API.                          | `https://api.github.com`         | `${{ github.api_url }}`                         |
 
@@ -844,7 +844,7 @@ This action uses the [App inputs](#app-inputs), as well as the following:
 | Required | Name                | Description                                              | Example                  | Default                                         |
 | -------- | ------------------- | -------------------------------------------------------- | ------------------------ | ----------------------------------------------- |
 | No       | `owner`             | The owner of the GitHub App installation.                | `myparcelnl`             | The owner of the current repository             |
-| No       | `repositories`      | The repositories to install the GitHub App on.           | `actions`                | The current repository, when `owner` is not set |
+| No       | `repositories`      | The repositories to install the GitHub App on.           | `pdk,js-pdk`             | The current repository, when `owner` is not set |
 | No       | `skip-token-revoke` | When truthy, the token is not revoked when the job ends. | `true`                   | `false`                                         |
 | No       | `github-api-url`    | The URL of the GitHub REST API.                          | `https://api.github.com` | `${{ github.api_url }}`                         |
 

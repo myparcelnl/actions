@@ -12,14 +12,13 @@
 
 ### MyParcel stack
 
-Workflows of other `myparcelnl` repositories use these actions. A change to the name, the
+Workflows of other MyParcel repositories use these actions. A change to the name, the
 inputs, the outputs or the behavior of an action is a breaking change for them.
 
-| Repository                                                                | What this project uses it for         |
-| ------------------------------------------------------------------------- | ------------------------------------- |
-| [`myparcelnl/docker-images`](https://github.com/myparcelnl/docker-images) | The image that the PHP actions run in |
-| [`myparcelnl/pdk`](https://github.com/myparcelnl/pdk)                     | `pdk-custom-build` builds with it     |
-| [`myparcelnl/js-pdk`](https://github.com/myparcelnl/js-pdk)               | Most `pdk-*` actions build with it    |
+| Repository                                                                | What this project uses it for                      |
+| ------------------------------------------------------------------------- | -------------------------------------------------- |
+| [`myparcelnl/docker-images`](https://github.com/myparcelnl/docker-images) | The image that the PHP actions run in              |
+| [`myparcelnl/js-pdk`](https://github.com/myparcelnl/js-pdk)               | Most `pdk-*` actions run its `pdk-builder` command |
 
 ## Writing
 
