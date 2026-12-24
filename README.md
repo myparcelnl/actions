@@ -960,6 +960,10 @@ on:
   pull_request:
     types: [review_requested]
 
+# One run at a time for each pull request, so the statuses reach Jira in the order of the events.
+concurrency:
+  group: '${{ github.workflow }}-${{ github.event.pull_request.number }}'
+
 jobs:
   sync:
     # A pull request from a fork gets no secrets, so it cannot reach Jira.
