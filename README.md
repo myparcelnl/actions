@@ -37,6 +37,7 @@ This is a collection of reusable composite actions for GitHub Actions workflows.
     - [pr-assign-author](#pr-assign-author)
     - [pr-dependabot-description](#pr-dependabot-description)
     - [pr-dismiss-review](#pr-dismiss-review)
+    - [pr-jira-sync](#pr-jira-sync)
     - [pr-label-by-review](#pr-label-by-review)
     - [pr-post-artifacts](#pr-post-artifacts)
     - [pr-validate-title-conventional](#pr-validate-title-conventional)
@@ -931,6 +932,71 @@ This action uses the [App inputs](#app-inputs), as well as the following:
 | Name        | Description                                                | Example |
 | ----------- | ---------------------------------------------------------- | ------- |
 | `dismissed` | `'true'` when a review was dismissed, `'false'` otherwise. | `true`  |
+
+#### pr-jira-sync
+
+[Source](pr-jira-sync/action.yml)
+
+Send the review status of a pull request to a Jira automation, so that its ticket follows the review. For use with the `pull_request_review` event, type `submitted`, and the `pull_request` event, type `review_requested`.
+
+- When a reviewer requests changes, the action sends the status `Feedback`.
+- When a review is requested, the action sends the status `Under review`.
+- The action does nothing for a review that does not request changes, or when the pull request names no ticket.
+- The action does nothing for a review of a bot or a review request for a bot, or for a review of a user who cannot write to the repository. Anyone can review a pull request in a public repository.
+
+The action reads the tickets from the `Fixes INT-1234` lines of the description. Without such a line, it takes the key from the branch name, as in `feat/INT-1234-short-name`. A pull request with only a `Refs` line therefore still moves the ticket of its branch: the review is about the work of that ticket, also when the pull request does not complete it. A key in lower case is read as well.
+
+The action does not move the ticket. It sends `{"issues": ["INT-1234"], "status": "Feedback"}` to the incoming webhook of a Jira automation. The automation makes the transition, and decides from which status a ticket may move.
+
+The Jira automation is "PR review status vanuit GitHub". Its webhook URL and token are in 1Password, in the item "Jira automation: PR review status vanuit GitHub" in the vault "Team Integration", together with the owner and the admins of the automation. They are also in the organization secrets `JIRA_REVIEW_WEBHOOK_URL` and `JIRA_REVIEW_WEBHOOK_TOKEN`. Do not add them as repository secrets: a repository secret takes precedence over an organization secret with the same name, so a new token would then have to be replaced in each repository.
+
+##### Example
+
+```yaml
+on:
+  pull_request_review:
+    types: [submitted]
+
+  pull_request:
+    types: [review_requested]
+
+# One run at a time for each pull request. With `queue: max`, a new run does not cancel a run
+# that waits, such as the sync of a request for changes. GitHub does not guarantee their order.
+concurrency:
+  group: '${{ github.workflow }}-${{ github.event.pull_request.number }}'
+  queue: max
+
+jobs:
+  sync:
+    # A pull request from a fork gets no secrets, so it cannot reach Jira.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    # GITHUB_TOKEN only reads the permission of the reviewer, which needs no extra permissions.
+    permissions: {}
+    steps:
+      - uses: myparcelnl/actions/pr-jira-sync@v6
+        with:
+          webhook-url: ${{ secrets.JIRA_REVIEW_WEBHOOK_URL }}
+          webhook-token: ${{ secrets.JIRA_REVIEW_WEBHOOK_TOKEN }}
+```
+
+##### Inputs
+
+| Required | Name                       | Description                                               | Example                                    | Default               |
+| -------- | -------------------------- | --------------------------------------------------------- | ------------------------------------------ | --------------------- |
+| Yes      | `webhook-url`              | URL of the incoming webhook of the Jira automation.       | `${{ secrets.JIRA_REVIEW_WEBHOOK_URL }}`   | –                     |
+| Yes      | `webhook-token`            | Secret of the incoming webhook of the Jira automation.    | `${{ secrets.JIRA_REVIEW_WEBHOOK_TOKEN }}` | –                     |
+| No       | `token`                    | GitHub token to read the permission of the reviewer with. | `${{ secrets.GITHUB_TOKEN }}`              | `${{ github.token }}` |
+| No       | `project-key`              | Key of the Jira project that holds the tickets.           | `INT`                                      | `INT`                 |
+| No       | `status-changes-requested` | Status to send when a reviewer requests changes.          | `Feedback`                                 | `Feedback`            |
+| No       | `status-review-requested`  | Status to send when a review is requested.                | `Under review`                             | `Under review`        |
+
+##### Outputs
+
+| Name     | Description                                                                               | Example    |
+| -------- | ----------------------------------------------------------------------------------------- | ---------- |
+| `status` | The status that was sent to Jira. Empty when nothing was sent.                            | `Feedback` |
+| `issues` | The ticket keys that were sent to Jira, separated by spaces. Empty when nothing was sent. | `INT-1234` |
 
 #### pr-label-by-review
 

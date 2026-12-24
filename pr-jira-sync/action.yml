@@ -1,0 +1,171 @@
+name: 'Sync review status to Jira'
+description: 'Send the review status of a pull request to a Jira automation, so that its ticket follows the review.'
+
+inputs:
+  webhook-url:
+    description: 'URL of the incoming webhook of the Jira automation.'
+    required: true
+
+  webhook-token:
+    description: 'Secret of the incoming webhook of the Jira automation.'
+    required: true
+
+  token:
+    description: 'GitHub token to read the permission of the reviewer with.'
+    default: ${{ github.token }}
+
+  project-key:
+    description: 'Key of the Jira project that holds the tickets.'
+    default: 'INT'
+
+  status-changes-requested:
+    description: 'Status to send when a reviewer requests changes.'
+    default: 'Feedback'
+
+  status-review-requested:
+    description: 'Status to send when a review is requested.'
+    default: 'Under review'
+
+outputs:
+  status:
+    description: 'The status that was sent to Jira. Empty when nothing was sent.'
+    value: ${{ steps.sync.outputs.status }}
+
+  issues:
+    description: 'The ticket keys that were sent to Jira, separated by spaces. Empty when nothing was sent.'
+    value: ${{ steps.sync.outputs.issues }}
+
+runs:
+  using: composite
+  steps:
+    - name: 'Send the review status to Jira'
+      id: sync
+      shell: bash
+      env:
+        # Passed through the environment, so the text cannot change the script.
+        PR_BODY: ${{ github.event.pull_request.body }}
+        PR_BRANCH: ${{ github.event.pull_request.head.ref }}
+        EVENT_NAME: ${{ github.event_name }}
+        EVENT_ACTION: ${{ github.event.action }}
+        REVIEW_STATE: ${{ github.event.review.state }}
+        REVIEWER: ${{ github.event.review.user.login }}
+        REVIEWER_TYPE: ${{ github.event.review.user.type }}
+        REQUESTED_REVIEWER: ${{ github.event.requested_reviewer.login }}
+        REQUESTED_REVIEWER_TYPE: ${{ github.event.requested_reviewer.type }}
+        REPOSITORY: ${{ github.repository }}
+        GH_TOKEN: ${{ inputs.token }}
+        PROJECT_KEY: ${{ inputs.project-key }}
+        STATUS_CHANGES_REQUESTED: ${{ inputs.status-changes-requested }}
+        STATUS_REVIEW_REQUESTED: ${{ inputs.status-review-requested }}
+        WEBHOOK_URL: ${{ inputs.webhook-url }}
+        WEBHOOK_TOKEN: ${{ inputs.webhook-token }}
+      #language=bash
+      run: |
+        # The key becomes part of a pattern, so it may hold nothing else.
+        if ! [[ "$PROJECT_KEY" =~ ^[A-Z][A-Z0-9]+$ ]]; then
+          echo "::error::\"$PROJECT_KEY\" is not a Jira project key."
+          exit 1
+        fi
+
+        if [ "$EVENT_NAME" = 'pull_request_review' ] && [ "$EVENT_ACTION" = 'submitted' ]; then
+          # Of the reviews, only a request for changes moves the ticket.
+          if [ "$REVIEW_STATE" != 'changes_requested' ]; then
+            echo 'The review does not request changes, nothing to sync.'
+            exit 0
+          fi
+
+          # A bot is not a collaborator, so its permission cannot be read.
+          if [ "$REVIEWER_TYPE" = 'Bot' ]; then
+            echo "\"$REVIEWER\" is a bot, nothing to sync."
+            exit 0
+          fi
+
+          # Anyone can review a pull request in a public repository. Only a reviewer who can
+          # write to the repository moves the ticket.
+          permission=$(gh api "repos/$REPOSITORY/collaborators/$REVIEWER/permission" --jq '.permission')
+
+          case "$permission" in
+            admin | maintain | write | push) ;;
+            *)
+              echo "\"$REVIEWER\" cannot write to this repository, nothing to sync."
+              exit 0
+              ;;
+          esac
+
+          status="$STATUS_CHANGES_REQUESTED"
+        elif [ "$EVENT_NAME" = 'pull_request' ] && [ "$EVENT_ACTION" = 'review_requested' ]; then
+          # A bot, such as Copilot, does not review for the team. A request for a team has no
+          # requested reviewer, so it still moves the ticket.
+          if [ "$REQUESTED_REVIEWER_TYPE" = 'Bot' ]; then
+            echo "\"$REQUESTED_REVIEWER\" is a bot, nothing to sync."
+            exit 0
+          fi
+
+          status="$STATUS_REVIEW_REQUESTED"
+        else
+          # A workflow without `types` also runs on a push, and on a review that is edited or
+          # dismissed. None of these is a new review or a review request.
+          echo "The event \"$EVENT_NAME\" with type \"$EVENT_ACTION\" is not a submitted review or a review request, nothing to sync."
+          exit 0
+        fi
+
+        # The "Fixes" lines name the tickets that this pull request completes.
+        issue_keys=$(printf '%s' "$PR_BODY" | grep -oiE "^Fixes $PROJECT_KEY-[0-9]+" | grep -oiE "$PROJECT_KEY-[0-9]+" | tr '[:lower:]' '[:upper:]' | sort -u || true)
+
+        # Without such a line, the branch names the ticket that the work belongs to, as in
+        # "feat/INT-1234-short-name". The review is about that work, also when the pull request
+        # only has a "Refs" line for the ticket. The key must not be the end of a longer word,
+        # as in "PRINT-12".
+        if [ -z "$issue_keys" ]; then
+          issue_keys=$(printf '%s' "$PR_BRANCH" | grep -oiE "(^|[^A-Za-z0-9])$PROJECT_KEY-[0-9]+" | grep -oiE "$PROJECT_KEY-[0-9]+" | head -n 1 | tr '[:lower:]' '[:upper:]' || true)
+        fi
+
+        if [ -z "$issue_keys" ]; then
+          echo "The pull request names no $PROJECT_KEY ticket, nothing to sync."
+          exit 0
+        fi
+
+        # GitHub does not check a required input of a composite action, and a missing secret is
+        # an empty string. Without this check, a call without a token can still succeed. The
+        # check comes after the ticket lookup, because a run that Dependabot starts gets no
+        # Actions secrets, and its pull request names no ticket.
+        for name in WEBHOOK_URL WEBHOOK_TOKEN; do
+          if [ -z "${!name}" ]; then
+            input=$(printf '%s' "$name" | tr '[:upper:]_' '[:lower:]-')
+            echo "::error::The input \"$input\" is empty. Check the secret that the workflow passes to it."
+            exit 1
+          fi
+        done
+
+        # The keys hold no spaces, so word splitting gives one argument per key.
+        payload=$(jq --compact-output --null-input --arg status "$status" \
+          '{issues: $ARGS.positional, status: $status}' --args $issue_keys)
+
+        echo "Asking Jira for the status \"$status\": $payload"
+
+        # The logs of a public repository are public, so the response of Jira stays out of them.
+        # Without --fail, curl only fails when the request does not reach the server. Its error
+        # line gives the cause.
+        http_status=$(curl --silent --show-error \
+          --output /dev/null --write-out '%{http_code}' \
+          --request POST "$WEBHOOK_URL" \
+          --header 'Content-Type: application/json' \
+          --header "X-Automation-Webhook-Token: $WEBHOOK_TOKEN" \
+          --data "$payload") || {
+          echo '::error::The request did not reach Jira.'
+          exit 1
+        }
+
+        # curl does not follow a redirect, so only a 2xx status means that the automation got
+        # the request.
+        if [[ "$http_status" != 2?? ]]; then
+          echo "::error::Jira did not accept the request, HTTP status $http_status."
+          exit 1
+        fi
+
+        echo "Jira accepted the request, HTTP status $http_status."
+
+        {
+          echo "status=$status"
+          echo "issues=$(echo $issue_keys)"
+        } >> "$GITHUB_OUTPUT"
