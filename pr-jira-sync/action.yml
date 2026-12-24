@@ -98,12 +98,15 @@ runs:
           exit 0
         fi
 
-        # The "Fixes" lines name the tickets of this pull request. A "Refs" line does not.
-        issue_keys=$(printf '%s' "$PR_BODY" | grep -oE "^Fixes $PROJECT_KEY-[0-9]+" | grep -oE "$PROJECT_KEY-[0-9]+" | sort -u || true)
+        # The "Fixes" lines name the tickets that this pull request completes.
+        issue_keys=$(printf '%s' "$PR_BODY" | grep -oiE "^Fixes $PROJECT_KEY-[0-9]+" | grep -oiE "$PROJECT_KEY-[0-9]+" | tr '[:lower:]' '[:upper:]' | sort -u || true)
 
-        # A branch is named after its ticket, as in "feat/INT-1234-short-name".
+        # Without such a line, the branch names the ticket that the work belongs to, as in
+        # "feat/INT-1234-short-name". The review is about that work, also when the pull request
+        # only has a "Refs" line for the ticket. The key must not be the end of a longer word,
+        # as in "PRINT-12".
         if [ -z "$issue_keys" ]; then
-          issue_keys=$(printf '%s' "$PR_BRANCH" | grep -oE "$PROJECT_KEY-[0-9]+" | head -n 1 || true)
+          issue_keys=$(printf '%s' "$PR_BRANCH" | grep -oiE "(^|[^A-Za-z0-9])$PROJECT_KEY-[0-9]+" | grep -oiE "$PROJECT_KEY-[0-9]+" | head -n 1 | tr '[:lower:]' '[:upper:]' || true)
         fi
 
         if [ -z "$issue_keys" ]; then

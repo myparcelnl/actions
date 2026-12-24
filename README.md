@@ -944,7 +944,7 @@ Send the review status of a pull request to a Jira automation, so that its ticke
 - The action does nothing for a review that does not request changes, or when the pull request names no ticket.
 - The action does nothing for a review of a bot, or of a user who cannot write to the repository. Anyone can review a pull request in a public repository.
 
-The action reads the tickets from the `Fixes INT-1234` lines of the description. Without such a line, it takes the key from the branch name, as in `feat/INT-1234-short-name`.
+The action reads the tickets from the `Fixes INT-1234` lines of the description. Without such a line, it takes the key from the branch name, as in `feat/INT-1234-short-name`. A pull request with only a `Refs` line therefore still moves the ticket of its branch: the review is about the work of that ticket, also when the pull request does not complete it. A key in lower case is read as well.
 
 The action does not move the ticket. It sends `{"issues": ["INT-1234"], "status": "Feedback"}` to the incoming webhook of a Jira automation. The automation makes the transition, and decides from which status a ticket may move.
 
