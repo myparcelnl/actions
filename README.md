@@ -942,7 +942,7 @@ Send the review status of a pull request to a Jira automation, so that its ticke
 - When a reviewer requests changes, the action sends the status `Feedback`.
 - When a review is requested, the action sends the status `Under review`.
 - The action does nothing for a review that does not request changes, or when the pull request names no ticket.
-- The action does nothing for a review of a bot, or of a user who cannot write to the repository. Anyone can review a pull request in a public repository.
+- The action does nothing for a review of a bot or a review request for a bot, or for a review of a user who cannot write to the repository. Anyone can review a pull request in a public repository.
 
 The action reads the tickets from the `Fixes INT-1234` lines of the description. Without such a line, it takes the key from the branch name, as in `feat/INT-1234-short-name`. A pull request with only a `Refs` line therefore still moves the ticket of its branch: the review is about the work of that ticket, also when the pull request does not complete it. A key in lower case is read as well.
 

@@ -50,6 +50,8 @@ runs:
         REVIEW_STATE: ${{ github.event.review.state }}
         REVIEWER: ${{ github.event.review.user.login }}
         REVIEWER_TYPE: ${{ github.event.review.user.type }}
+        REQUESTED_REVIEWER: ${{ github.event.requested_reviewer.login }}
+        REQUESTED_REVIEWER_TYPE: ${{ github.event.requested_reviewer.type }}
         REPOSITORY: ${{ github.repository }}
         GH_TOKEN: ${{ inputs.token }}
         PROJECT_KEY: ${{ inputs.project-key }}
@@ -91,6 +93,13 @@ runs:
 
           status="$STATUS_CHANGES_REQUESTED"
         elif [ "$EVENT_NAME" = 'pull_request' ] && [ "$EVENT_ACTION" = 'review_requested' ]; then
+          # A bot, such as Copilot, does not review for the team. A request for a team has no
+          # requested reviewer, so it still moves the ticket.
+          if [ "$REQUESTED_REVIEWER_TYPE" = 'Bot' ]; then
+            echo "\"$REQUESTED_REVIEWER\" is a bot, nothing to sync."
+            exit 0
+          fi
+
           status="$STATUS_REVIEW_REQUESTED"
         else
           # A workflow without `types` also runs on a push, and on a review that is edited or
