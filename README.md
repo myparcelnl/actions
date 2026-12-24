@@ -960,8 +960,8 @@ on:
   pull_request:
     types: [review_requested]
 
-# One run at a time for each pull request. With `queue: max`, a new run waits behind the
-# runs before it, and does not cancel a run that waits, such as a request for changes.
+# One run at a time for each pull request. With `queue: max`, a new run does not cancel a run
+# that waits, such as the sync of a request for changes. GitHub does not guarantee their order.
 concurrency:
   group: '${{ github.workflow }}-${{ github.event.pull_request.number }}'
   queue: max
